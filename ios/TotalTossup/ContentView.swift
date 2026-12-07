@@ -189,6 +189,8 @@ struct ContentView: View {
                         // extracted yet falls through to the scoreboard
                         // rather than drawing a scene with no ink.
                         TrifectaSheet(snapshot: snapshot, night: night, config: sheet, art: art, marks: marks)
+                    } else if let night = snapshot.rpfNight, let sheet = snapshot.rpfSheet {
+                        RpfSheet(snapshot: snapshot, night: night, config: sheet)
                     }
                     PhaseCard(snapshot: snapshot)
                     scores(snapshot)
