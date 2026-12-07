@@ -58,6 +58,11 @@ struct ChannelSnapshot: Decodable {
     let trifectaNight: TrifectaNightState?
     let trifectaSheet: TrifectaSheetConfig?
 
+    /// Rock Paper Flipper -- see RpfSheet. The last of the Families the
+    /// coordinator runs today.
+    let rpfNight: RpfNightState?
+    let rpfSheet: RpfSheetConfig?
+
     private enum CodingKeys: String, CodingKey {
         case channelId, phase, phaseStartedAt, phaseEndsAt
         case seasonNumber, weekNumber, nightNumber, nightsPerWeek, weeksPerSeason
@@ -100,6 +105,10 @@ struct ChannelSnapshot: Decodable {
         let isTrifecta = familyId == "trifecta"
         trifectaNight = isTrifecta ? try? c.decode(TrifectaNightState.self, forKey: .nightState) : nil
         trifectaSheet = isTrifecta ? try? c.decode(TrifectaSheetConfig.self, forKey: .sheetConfig) : nil
+
+        let isRpf = familyId == "rpf"
+        rpfNight = isRpf ? try? c.decode(RpfNightState.self, forKey: .nightState) : nil
+        rpfSheet = isRpf ? try? c.decode(RpfSheetConfig.self, forKey: .sheetConfig) : nil
     }
 
     var phaseStart: Date { Date(timeIntervalSince1970: phaseStartedAt / 1000) }

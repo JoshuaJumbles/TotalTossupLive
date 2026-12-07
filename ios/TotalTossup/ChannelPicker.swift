@@ -38,10 +38,11 @@ import SwiftUI
 private var drawableStyles: Set<String> {
     Set(TeamworkArt.all.keys)
         .union(TrifectaArt.all.keys)
-        // Battle has no art table of its own -- BattleSheet draws from
-        // the snapshot's unit counts rather than from per-Sheet geometry
-        // -- so it is the one entry that still has to be named.
-        .union(["battle"])
+        // Two styles have no per-Sheet art table to read this from, so
+        // they are still named: BattleSheet draws from the snapshot's
+        // unit counts, and Rock Paper Flipper has one ring whose cast
+        // arrives in the Sheet's own config.
+        .union(["battle", "rpf"])
 }
 
 @MainActor

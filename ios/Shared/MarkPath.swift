@@ -70,6 +70,25 @@ struct DrawnMarkSet {
  draws a curve with a kink nobody would question.
  */
 enum MarkPathParser {
+    private static let lock = NSLock()
+    private static var parsed: [String: Path] = [:]
+
+    /// The same path, parsed once.
+    ///
+    /// For a view that redraws on a timeline: Rock Paper Flipper reveals
+    /// a blow frame by frame, and re-reading a few hundred characters of
+    /// bezier data for every stroke on every frame is work that produces
+    /// the identical Path each time. A failed parse is not cached, so it
+    /// stays as loud on the hundredth frame as on the first.
+    static func cachedPath(from d: String) -> Path? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let hit = parsed[d] { return hit }
+        guard let path = path(from: d) else { return nil }
+        parsed[d] = path
+        return path
+    }
+
     static func path(from d: String) -> Path? {
         let scanner = Scanner(string: d)
         scanner.charactersToBeSkipped = CharacterSet(charactersIn: " ,\n\t\r")
