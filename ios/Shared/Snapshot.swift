@@ -62,6 +62,9 @@ struct ChannelSnapshot: Decodable {
     /// coordinator runs today.
     let rpfNight: RpfNightState?
     let rpfSheet: RpfSheetConfig?
+    /// Creation -- see CreationSheet.
+    let creationNight: CreationNightState?
+    let creationSheet: CreationSheetConfig?
 
     private enum CodingKeys: String, CodingKey {
         case channelId, phase, phaseStartedAt, phaseEndsAt
@@ -109,6 +112,10 @@ struct ChannelSnapshot: Decodable {
         let isRpf = familyId == "rpf"
         rpfNight = isRpf ? try? c.decode(RpfNightState.self, forKey: .nightState) : nil
         rpfSheet = isRpf ? try? c.decode(RpfSheetConfig.self, forKey: .sheetConfig) : nil
+
+        let isCreation = familyId == "creation"
+        creationNight = isCreation ? try? c.decode(CreationNightState.self, forKey: .nightState) : nil
+        creationSheet = isCreation ? try? c.decode(CreationSheetConfig.self, forKey: .sheetConfig) : nil
     }
 
     var phaseStart: Date { Date(timeIntervalSince1970: phaseStartedAt / 1000) }
