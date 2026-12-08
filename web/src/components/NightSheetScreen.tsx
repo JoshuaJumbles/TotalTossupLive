@@ -20,6 +20,8 @@ import { DEMONKING_SHEET_ART } from '../lib/demonKingSheetArt'
 import { NIGHTMARE_SHEET_ART } from '../lib/nightmareSheetArt'
 import { RpfNightSheetScreen } from './RpfNightSheetScreen'
 import { RPF_ARENA_ART } from '../lib/rpfSheetArt'
+import { CreationNightSheetScreen } from './CreationNightSheetScreen'
+import { CAGE_SHEET_ART } from '../lib/cageSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -95,6 +97,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'rpf') {
     return <RpfNightSheetScreen snapshot={snapshot} art={RPF_ARENA_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'cage') {
+    return <CreationNightSheetScreen snapshot={snapshot} art={CAGE_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {

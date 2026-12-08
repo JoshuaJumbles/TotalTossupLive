@@ -1,4 +1,4 @@
-import type { AmbushIcon, BarricadeIcon, BombSquadIcon, DemonKingIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -8,6 +8,8 @@ import { DEMONKING_ARRANGEMENT, DEMONKING_TARGETS } from './families/demonKingDa
 import { NIGHTMARE_ARRANGEMENT, NIGHTMARE_TARGETS } from './families/nightmareData';
 import { rpfLineup } from './families/rpfData';
 import { TARGETS_PER_SIDE } from './families/trifecta';
+import { CAGE_ARRANGEMENT, CAGE_ZONES } from './families/cageData';
+import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
 import { INFERNO_ARRANGEMENT } from './families/infernoData';
@@ -827,6 +829,90 @@ for (const sheet of RPF_SHEETS) {
   }
 }
 
+/** Cage -- the first Sheet for the Creation Family. The humans are
+ * building a cage (eight ring sections and four lock halves) around a
+ * creature the demons are bringing to life (four tentacles and eight
+ * shards of body). See families/creation.ts for the win math. */
+function cageSheet(): Sheet {
+  const config: CreationSheetConfig<CageIcon> = {
+    familyId: 'creation',
+    icons: { humans: 'lock', demons: 'lightning' },
+    arrangement: CAGE_ARRANGEMENT,
+    zones: CAGE_ZONES,
+  };
+  return {
+    id: 'cage',
+    familyId: 'creation',
+    name: 'Cage',
+    style: 'cage',
+    config,
+  };
+}
+
+/** A playlist, newest first, for the same reason TRIFECTA_SHEETS is: a
+ * freshly reset channel should demo whatever is under review. */
+export const CREATION_SHEETS: Sheet[] = [cageSheet()];
+
+/** A preview channel for the Creation Family, isolated while the Family
+ * is built out -- the role every other per-Family preview preset plays.
+ * Seven Nights from the start, since that is where every Family is
+ * heading; with one Sheet so far it simply plays Cage seven times. */
+export const CREATION_PRESET: ChannelPreset = {
+  nightsPerWeek: 7,
+  weeksPerSeason: 1,
+  sheets: CREATION_SHEETS,
+  phaseDurationsMs: {
+    standby: 0,
+    season_launch: 3_000,
+    season_overview: 2_000,
+    flipping: PHASE_DURATIONS_MS.flipping,
+    round_resolved: PHASE_DURATIONS_MS.round_resolved,
+    night_won: PHASE_DURATIONS_MS.night_won,
+    week_won: 2_000,
+    season_won: 3_000,
+  },
+  autoStart: false,
+};
+
+/**
+ * Creation's invariants, checked at module load like the Trifecta target
+ * counts. Twelve zones a side is what the win condition counts to. The
+ * other two are what keep a transcribed grid honest: every pair holds one
+ * cell for each side, so a round is never decided before its last flip,
+ * and each side's eight cells are the Family's fixed spread of counts.
+ */
+for (const sheet of CREATION_SHEETS) {
+  const config = sheet.config as CreationSheetConfig;
+  const pairs = Object.entries(config.arrangement);
+  if (pairs.length !== 8) {
+    throw new Error(`Creation Sheet "${sheet.id}" has ${pairs.length} grid pairs — the grid always has 8`);
+  }
+  for (const [index, pair] of pairs) {
+    if (pair.o.side === pair.x.side) {
+      throw new Error(
+        `Creation Sheet "${sheet.id}" gives both cells of pair ${index} to ${pair.o.side} — every pair must hold one cell for each side, or the round is decided before its last flip`,
+      );
+    }
+  }
+  for (const side of ['humans', 'demons'] as const) {
+    if (config.zones[side].length !== ZONES_PER_SIDE) {
+      throw new Error(
+        `Creation Sheet "${sheet.id}" gives ${side} ${config.zones[side].length} zones — every Sheet must give both sides exactly ${ZONES_PER_SIDE}, see families/creation.ts`,
+      );
+    }
+    const counts = pairs
+      .flatMap(([, pair]) => [pair.o, pair.x])
+      .filter((cell) => cell.side === side)
+      .map((cell) => cell.count)
+      .sort((a, b) => a - b);
+    if (counts.join() !== CELL_COUNTS_PER_SIDE.join()) {
+      throw new Error(
+        `Creation Sheet "${sheet.id}" gives ${side} cells of ${counts.join(', ')} — every Sheet has ${CELL_COUNTS_PER_SIDE.join(', ')} a side, see families/creation.ts`,
+      );
+    }
+  }
+}
+
 // Validated once at module load (effectively "at boot", since this runs on
 // first import) rather than per-DO-instance-construction — these are fixed
 // constants, not something that varies at runtime.
@@ -842,6 +928,7 @@ for (const [name, preset] of Object.entries({
   PORTAL_PRESET,
   TRIFECTA_PRESET,
   RPF_PRESET,
+  CREATION_PRESET,
 })) {
   if (!isValidContainerSize(preset.nightsPerWeek) || !isValidContainerSize(preset.weeksPerSeason)) {
     throw new Error(
@@ -868,6 +955,7 @@ const PRESETS_BY_CHANNEL: Record<string, ChannelPreset> = {
   portal: PORTAL_PRESET,
   trifecta: TRIFECTA_PRESET,
   rpf: RPF_PRESET,
+  creation: CREATION_PRESET,
 };
 
 export function presetFor(channelId: string): ChannelPreset {

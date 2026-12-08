@@ -1,0 +1,91 @@
+// @ts-check
+/**
+ * Brings one Creation Sheet's source art into the repo at the sizes and
+ * in the form the app ships: the first of the two steps a new Sheet
+ * takes, the second being extract-fill-zones.mjs.
+ *
+ *   node web/scripts/prep-creation-assets.mjs <source folder> <sheet>
+ *   node web/scripts/prep-creation-assets.mjs ~/Dropbox/.../Panels/Cage cage
+ *
+ * It expects Joshua's own export names in the source folder:
+ *
+ *   Creation<Sheet>.png        the line art, transparent background
+ *   Creation<Sheet>Zones.png   the bucket map, same canvas, fill layer only
+ *   Symbol_<Name>.png          each grid symbol
+ *
+ * and writes web/src/assets/<sheet>/:
+ *
+ *   <sheet>-scene.png          1200 wide, the size every Sheet's scene ships at
+ *   zones/<sheet>-zones.png    a clean quarter of the source, nearest-neighbour,
+ *                              so no blended colour is invented at a zone's edge
+ *   symbols/<name>.png         ink only -- see inkOnly below
+ */
+import { mkdirSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, resolve, join } from 'node:path'
+import sharp from 'sharp'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const [source, sheet] = process.argv.slice(2)
+if (!source || !sheet) {
+  console.error('usage: node web/scripts/prep-creation-assets.mjs <source folder> <sheet>')
+  process.exit(1)
+}
+
+const out = resolve(here, '../src/assets', sheet)
+mkdirSync(join(out, 'zones'), { recursive: true })
+mkdirSync(join(out, 'symbols'), { recursive: true })
+
+const files = readdirSync(source)
+const find = (pattern, what) => {
+  const match = files.find((f) => pattern.test(f))
+  if (!match) throw new Error(`no ${what} in ${source} (looked for ${pattern})`)
+  return join(source, match)
+}
+
+const scenePath = find(/^Creation(?!.*(Zones|Grid)).*\.png$/i, 'scene art')
+const zonesPath = find(/^Creation.*Zones\.png$/i, 'zone map')
+
+const scene = sharp(scenePath)
+const { width, height } = await scene.metadata()
+const zones = await sharp(zonesPath).metadata()
+if (zones.width !== width || zones.height !== height) {
+  throw new Error(
+    `the zone map is ${zones.width}x${zones.height} but the scene is ${width}x${height} -- ` +
+      `they have to be the same canvas, or every zone lands in the wrong place`,
+  )
+}
+if (width % 4 !== 0 || height % 4 !== 0) {
+  throw new Error(`the canvas is ${width}x${height}, which doesn't quarter cleanly`)
+}
+
+await scene.resize(1200).png({ compressionLevel: 9 }).toFile(join(out, `${sheet}-scene.png`))
+await sharp(zonesPath)
+  .resize(width / 4, height / 4, { kernel: 'nearest', fit: 'fill' })
+  .png({ palette: true, compressionLevel: 9 })
+  .toFile(join(out, 'zones', `${sheet}-zones.png`))
+
+/**
+ * Every icon in the app is drawn as a mask and tinted with the live
+ * colour scheme, so only its alpha matters. These symbols are exported
+ * with their insides painted white, which as a mask would be a solid
+ * silhouette. This keeps the ink and drops the paint: a pixel's opacity
+ * becomes how dark it was.
+ */
+async function inkOnly(path) {
+  const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  for (let i = 0; i < info.width * info.height; i++) {
+    const luminance = (data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114) / 255
+    data[i * 4 + 3] = Math.round(data[i * 4 + 3] * (1 - luminance))
+    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 0
+  }
+  return sharp(data, { raw: info }).png({ compressionLevel: 9 })
+}
+
+const symbols = files.filter((f) => /^Symbol_.*\.png$/i.test(f))
+for (const file of symbols) {
+  const name = file.replace(/^Symbol_/i, '').replace(/\.png$/i, '').toLowerCase()
+  await (await inkOnly(join(source, file))).toFile(join(out, 'symbols', `${name}.png`))
+}
+
+console.log(`${sheet}: scene ${width}x${height} -> 1200 wide, zones -> ${width / 4}x${height / 4}, ${symbols.length} symbol(s)`)
