@@ -312,6 +312,79 @@ export interface TrifectaNightState<TIcon extends string = string> {
   lastRound: { side: Side; targets: number[] } | null;
 }
 
+/* ---------------------------------------------------------------------
+ * Creation
+ * ------------------------------------------------------------------ */
+
+/** Cage's two grid symbols -- the first Creation Sheet. The humans are
+ * building a cage (`lock`) around a creature the demons are bringing to
+ * life (`lightning`). */
+export type CageIcon = 'lock' | 'lightning';
+
+/** One grid cell on a Creation Sheet: some number of copies of one side's
+ * symbol, and that count is how many of its own zones that side fills in.
+ * One to three on every Sheet. */
+export interface CreationCell {
+  side: Side;
+  count: number;
+}
+
+/** One of a side's twelve zones. `tier` is the Family's "growing" theme
+ * as data: lower tiers are filled first, so a creature can grow outward
+ * from its core or a machine be built from the ground up, with the order
+ * inside a tier still drawn fresh each Night. A zone with no tier is in
+ * the first one. */
+export interface CreationZone {
+  tier?: number;
+}
+
+/**
+ * The Creation Family: each side has a shape of its own and races to fill
+ * it in. Which shape is whose is told by the drawing rather than by any
+ * rule -- on Cage, the humans' cage against the demons' creature.
+ *
+ * A round is the same fixed 4-flip sequence resolving to one grid cell
+ * that Teamwork and Trifecta use (see symbolGrid.ts's resolveGridCell).
+ * The cell holds one to three copies of one side's symbol, and that side
+ * fills that many of its own zones. This is the one Family where a side
+ * marks its OWN half of the Sheet -- everywhere else a mark is damage
+ * dealt to the opponent -- so the ink is the filler's colour, not the
+ * other side's.
+ *
+ * Every Sheet gives each side exactly twelve zones (ZONES_PER_SIDE in
+ * families/creation.ts, asserted at config load) and the same spread of
+ * cells: one triple, three doubles and four singles a side. The first
+ * side to fill all twelve wins the Night, and a cell worth more than a
+ * side has left simply finishes the shape.
+ */
+export interface CreationSheetConfig<TIcon extends string = string> extends SheetConfig {
+  familyId: 'creation';
+  /** Each side's one symbol. */
+  icons: Record<Side, TIcon>;
+  arrangement: Record<number, { o: CreationCell; x: CreationCell }>;
+  /** Exactly twelve per side, index-aligned with the Sheet's fill art. */
+  zones: Record<Side, CreationZone[]>;
+}
+
+/** `filled` holds zone indices (into the matching config.zones array) in
+ * the order they were actually filled, for the same reason Trifecta's
+ * `destroyed` does: a round can fill up to three, and the order is what
+ * lets a renderer draw just this round's in sequence. */
+export interface CreationNightState {
+  familyId: 'creation';
+  currentRound: { roundIndex: number; flips: Flip[] };
+  filled: Record<Side, number[]>;
+  /** The order each side's zones get filled in, drawn once when the Night
+   * begins: grouped by tier, lowest first, shuffled within each. Fixed
+   * for the Night so the engine stays a pure function of its inputs. */
+  fillOrder: Record<Side, number[]>;
+  /** What the round that just closed did: which side filled, and exactly
+   * which of its zones, in the order they should be drawn. Null while a
+   * round is in progress. Every Creation cell fills at least one zone, so
+   * unlike Trifecta's this is never an empty round. */
+  lastRound: { side: Side; zones: number[] } | null;
+}
+
 /** Which screen component renders a Night playing this Sheet. 'simple' is
  * the plain numeric debug view; 'battle' is the unit-grid + coin-row
  * visual; 'barricade', 'cloudfight', 'inferno', 'rooftop', 'rivershark',
@@ -337,7 +410,8 @@ export type SheetStyle =
   | 'tentaclepit'
   | 'demonking'
   | 'nightmare'
-  | 'rpf';
+  | 'rpf'
+  | 'cage';
 
 export interface Sheet {
   id: string;
@@ -363,7 +437,12 @@ export interface BestOfNightState {
 }
 
 /** Union of all Family-specific Night states carried on ChannelSnapshot. */
-export type NightState = BestOfNightState | TeamworkNightState | TrifectaNightState | RpfNightState;
+export type NightState =
+  | BestOfNightState
+  | TeamworkNightState
+  | TrifectaNightState
+  | RpfNightState
+  | CreationNightState;
 
 /* ---------------------------------------------------------------------
  * Rock Paper Flipper

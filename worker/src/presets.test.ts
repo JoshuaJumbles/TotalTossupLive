@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Sheet } from '@total-tossup-live/shared';
+import { engineFor } from './families/registry';
 import {
   channelDirectory,
   presetFor,
@@ -104,6 +105,7 @@ describe('the channel directory', () => {
     expect(ids).toContain('teamwork');
     expect(ids).toContain('trifecta');
     expect(ids).toContain('rpf');
+    expect(ids).toContain('creation');
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -135,10 +137,11 @@ describe('the channel directory', () => {
     // A channel whose Family has no registered engine throws inside
     // engineFor the moment it starts a Night, so offering it in a picker
     // would be offering a crash.
-    const registered = new Set(['bestof', 'teamwork', 'trifecta', 'rpf']);
+    // Asked of the registry itself rather than a list kept here, which
+    // would only prove the two lists agree.
     for (const channel of channelDirectory()) {
       for (const familyId of channel.familyIds) {
-        expect(registered.has(familyId), `${channel.id} -> ${familyId}`).toBe(true);
+        expect(() => engineFor(familyId), `${channel.id} -> ${familyId}`).not.toThrow();
       }
     }
   });
