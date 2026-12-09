@@ -1,4 +1,4 @@
-import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -9,6 +9,7 @@ import { NIGHTMARE_ARRANGEMENT, NIGHTMARE_TARGETS } from './families/nightmareDa
 import { rpfLineup } from './families/rpfData';
 import { TARGETS_PER_SIDE } from './families/trifecta';
 import { CAGE_ARRANGEMENT, CAGE_ZONES } from './families/cageData';
+import { FIRESHIELD_ARRANGEMENT, FIRESHIELD_ZONES } from './families/fireShieldData';
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
@@ -849,14 +850,34 @@ function cageSheet(): Sheet {
   };
 }
 
+/** FireShield -- the humans raise a shield of twelve panels against the
+ * demons' fire: nine flames, three of them with a smaller flame burning
+ * inside, twelve zones in all. */
+function fireShieldSheet(): Sheet {
+  const config: CreationSheetConfig<FireShieldIcon> = {
+    familyId: 'creation',
+    icons: { humans: 'shield', demons: 'fire' },
+    arrangement: FIRESHIELD_ARRANGEMENT,
+    zones: FIRESHIELD_ZONES,
+  };
+  return {
+    id: 'fireshield',
+    familyId: 'creation',
+    name: 'FireShield',
+    style: 'fireshield',
+    config,
+  };
+}
+
+
 /** A playlist, newest first, for the same reason TRIFECTA_SHEETS is: a
  * freshly reset channel should demo whatever is under review. */
-export const CREATION_SHEETS: Sheet[] = [cageSheet()];
+export const CREATION_SHEETS: Sheet[] = [fireShieldSheet(), cageSheet()];
 
 /** A preview channel for the Creation Family, isolated while the Family
  * is built out -- the role every other per-Family preview preset plays.
  * Seven Nights from the start, since that is where every Family is
- * heading; with one Sheet so far it simply plays Cage seven times. */
+ * heading; the Sheets there are so far take the Nights in turn. */
 export const CREATION_PRESET: ChannelPreset = {
   nightsPerWeek: 7,
   weeksPerSeason: 1,

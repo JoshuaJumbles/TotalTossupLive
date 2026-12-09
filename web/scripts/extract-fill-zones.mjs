@@ -100,6 +100,13 @@ const SHEETS = {
     output: lib('cageFillPaths.ts'),
     exportName: 'CAGE_FILL_ART',
   },
+  fireshield: {
+    map: asset('fireshield/zones/fireshield-zones.png'),
+    scene: asset('fireshield/fireshield-scene.png'),
+    shapes: asset('fireshield/zones/fireshield-zones.svg'),
+    output: lib('fireshieldFillPaths.ts'),
+    exportName: 'FIRESHIELD_FILL_ART',
+  },
 }
 
 const SIDES = /** @type {const} */ (['humans', 'demons'])
