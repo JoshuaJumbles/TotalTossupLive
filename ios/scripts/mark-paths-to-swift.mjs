@@ -145,6 +145,7 @@ const CREATION_SHEETS = [
   ['cage', 'cageFillPaths.ts'],
   ['fireshield', 'fireshieldFillPaths.ts'],
   ['house', 'houseFillPaths.ts'],
+  ['mech', 'mechFillPaths.ts'],
 ];
 
 const creationBodies = [];

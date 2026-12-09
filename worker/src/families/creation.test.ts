@@ -149,6 +149,30 @@ describe('House arrangement', () => {
   });
 });
 
+describe('Mech arrangement', () => {
+  const mech = sheetConfig('mech');
+
+  it("matches Joshua's grid export, row by row", () => {
+    const read = (index: number) => {
+      const pair = mech.arrangement[index];
+      const show = (cell: { side: Side; count: number }) => `${cell.side === 'humans' ? 'wrench' : 'tentacle'}x${cell.count}`;
+      return `${show(pair.o)} | ${show(pair.x)}`;
+    };
+    expect(read(6)).toBe('tentaclex2 | wrenchx1'); // XXO
+    expect(read(4)).toBe('wrenchx2 | tentaclex2'); // XOO
+    expect(read(2)).toBe('wrenchx3 | tentaclex1'); // OXO
+    expect(read(0)).toBe('wrenchx2 | tentaclex1'); // OOO
+    expect(read(7)).toBe('tentaclex1 | wrenchx2'); // XXX
+    expect(read(5)).toBe('wrenchx1 | tentaclex3'); // XOX
+    expect(read(3)).toBe('wrenchx1 | tentaclex2'); // OXX
+    expect(read(1)).toBe('wrenchx1 | tentaclex1'); // OOX
+  });
+
+  it('names the wrenches as the humans and the tentacles as the demons', () => {
+    expect(mech.icons).toEqual({ humans: 'wrench', demons: 'tentacles' });
+  });
+});
+
 describe('every Creation Sheet', () => {
   for (const sheet of CREATION_PRESET.sheets) {
     const sheetConfig = sheet.config as CreationSheetConfig;

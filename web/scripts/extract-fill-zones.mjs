@@ -114,6 +114,13 @@ const SHEETS = {
     output: lib('houseFillPaths.ts'),
     exportName: 'HOUSE_FILL_ART',
   },
+  mech: {
+    map: asset('mech/zones/mech-zones.png'),
+    scene: asset('mech/mech-scene.png'),
+    shapes: asset('mech/zones/mech-zones.svg'),
+    output: lib('mechFillPaths.ts'),
+    exportName: 'MECH_FILL_ART',
+  },
 }
 
 const SIDES = /** @type {const} */ (['humans', 'demons'])
