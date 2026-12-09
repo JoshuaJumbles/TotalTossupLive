@@ -125,6 +125,30 @@ describe('FireShield arrangement', () => {
   });
 });
 
+describe('House arrangement', () => {
+  const house = sheetConfig('house');
+
+  it("matches Joshua's grid export, row by row", () => {
+    const read = (index: number) => {
+      const pair = house.arrangement[index];
+      const show = (cell: { side: Side; count: number }) => `${cell.side === 'humans' ? 'nail' : 'spring'}x${cell.count}`;
+      return `${show(pair.o)} | ${show(pair.x)}`;
+    };
+    expect(read(6)).toBe('springx2 | nailx1'); // XXO
+    expect(read(4)).toBe('nailx2 | springx1'); // XOO
+    expect(read(2)).toBe('nailx1 | springx1'); // OXO
+    expect(read(0)).toBe('springx2 | nailx2'); // OOO
+    expect(read(7)).toBe('nailx3 | springx3'); // XXX
+    expect(read(5)).toBe('springx1 | nailx1'); // XOX
+    expect(read(3)).toBe('springx1 | nailx2'); // OXX
+    expect(read(1)).toBe('nailx1 | springx2'); // OOX
+  });
+
+  it('names the nails as the humans and the springs as the demons', () => {
+    expect(house.icons).toEqual({ humans: 'nail', demons: 'spring' });
+  });
+});
+
 describe('every Creation Sheet', () => {
   for (const sheet of CREATION_PRESET.sheets) {
     const sheetConfig = sheet.config as CreationSheetConfig;

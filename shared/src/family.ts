@@ -326,6 +326,11 @@ export type CageIcon = 'lock' | 'lightning';
  * raining down on it (`fire`). */
 export type FireShieldIcon = 'shield' | 'fire';
 
+/** House's two grid symbols. The humans are nailing a house together,
+ * beam by beam (`nail`), while a creature the demons have let loose
+ * winds through its rooms, segment by segment (`spring`). */
+export type HouseIcon = 'nail' | 'spring';
+
 /** One grid cell on a Creation Sheet: some number of copies of one side's
  * symbol, and that count is how many of its own zones that side fills in.
  * One to three on every Sheet. */
@@ -417,7 +422,8 @@ export type SheetStyle =
   | 'nightmare'
   | 'rpf'
   | 'cage'
-  | 'fireshield';
+  | 'fireshield'
+  | 'house';
 
 export interface Sheet {
   id: string;

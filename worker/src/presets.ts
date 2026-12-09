@@ -1,4 +1,4 @@
-import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, HouseIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -10,6 +10,7 @@ import { rpfLineup } from './families/rpfData';
 import { TARGETS_PER_SIDE } from './families/trifecta';
 import { CAGE_ARRANGEMENT, CAGE_ZONES } from './families/cageData';
 import { FIRESHIELD_ARRANGEMENT, FIRESHIELD_ZONES } from './families/fireShieldData';
+import { HOUSE_ARRANGEMENT, HOUSE_ZONES } from './families/houseData';
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
@@ -870,9 +871,28 @@ function fireShieldSheet(): Sheet {
 }
 
 
+/** House -- the humans nail a house together out of twelve beams while
+ * a creature of twelve segments, the demons', winds through its rooms. */
+function houseSheet(): Sheet {
+  const config: CreationSheetConfig<HouseIcon> = {
+    familyId: 'creation',
+    icons: { humans: 'nail', demons: 'spring' },
+    arrangement: HOUSE_ARRANGEMENT,
+    zones: HOUSE_ZONES,
+  };
+  return {
+    id: 'house',
+    familyId: 'creation',
+    name: 'House',
+    style: 'house',
+    config,
+  };
+}
+
+
 /** A playlist, newest first, for the same reason TRIFECTA_SHEETS is: a
  * freshly reset channel should demo whatever is under review. */
-export const CREATION_SHEETS: Sheet[] = [fireShieldSheet(), cageSheet()];
+export const CREATION_SHEETS: Sheet[] = [houseSheet(), fireShieldSheet(), cageSheet()];
 
 /** A preview channel for the Creation Family, isolated while the Family
  * is built out -- the role every other per-Family preview preset plays.

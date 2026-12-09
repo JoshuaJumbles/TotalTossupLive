@@ -63,9 +63,15 @@ export function CreationGrid<TIcon extends string>({
                   key={i}
                   // Same colour-shift dim the other grids use: "not in
                   // play" is a lighter ink, not a see-through element.
-                  className={`aspect-[3/4] h-[60%] shrink-0 transition-colors duration-300 ${possible ? 'bg-fg' : 'bg-fg/25'}`}
+                  className={`h-[60%] shrink-0 transition-colors duration-300 ${possible ? 'bg-fg' : 'bg-fg/25'}`}
                   style={maskStyle(iconSrc[icons[cell.side]])}
-                />
+                >
+                  {/* Never seen: it gives the mask's box the symbol's own
+                      proportions, so a square nail stands as tall as a
+                      narrow spring instead of being shrunk into one
+                      shared shape. */}
+                  <img src={iconSrc[icons[cell.side]]} alt="" className="h-full w-auto opacity-0" />
+                </div>
               ))}
             </div>
           )

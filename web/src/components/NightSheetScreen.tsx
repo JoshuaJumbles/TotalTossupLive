@@ -23,6 +23,7 @@ import { RPF_ARENA_ART } from '../lib/rpfSheetArt'
 import { CreationNightSheetScreen } from './CreationNightSheetScreen'
 import { CAGE_SHEET_ART } from '../lib/cageSheetArt'
 import { FIRESHIELD_SHEET_ART } from '../lib/fireshieldSheetArt'
+import { HOUSE_SHEET_ART } from '../lib/houseSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -106,6 +107,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'fireshield') {
     return <CreationNightSheetScreen snapshot={snapshot} art={FIRESHIELD_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'house') {
+    return <CreationNightSheetScreen snapshot={snapshot} art={HOUSE_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {

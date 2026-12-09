@@ -144,6 +144,7 @@ console.log(`\nwrote ios/Shared/TrifectaMarkArt.swift (${(out.length / 1024).toF
 const CREATION_SHEETS = [
   ['cage', 'cageFillPaths.ts'],
   ['fireshield', 'fireshieldFillPaths.ts'],
+  ['house', 'houseFillPaths.ts'],
 ];
 
 const creationBodies = [];

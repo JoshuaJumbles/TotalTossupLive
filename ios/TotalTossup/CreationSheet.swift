@@ -201,7 +201,10 @@ private struct CreationGrid: View {
                         .resizable()
                         .renderingMode(.template)
                         .aspectRatio(contentMode: .fit)
-                        .frame(height: iconHeight)
+                        // A ceiling rather than a size: three of a wide
+                        // symbol (House's nails) share what room the
+                        // cell has instead of running into its edge.
+                        .frame(maxHeight: iconHeight)
                         // The same colour-shift dim the other grids use:
                         // "not in play" is a lighter ink, not a
                         // see-through element.
@@ -211,6 +214,7 @@ private struct CreationGrid: View {
             }
         }
         .padding(half == "o" ? .trailing : .leading, labelRoom)
+        .padding(half == "o" ? .leading : .trailing, size.width / 4 * 0.05)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .trailing) {
             if column != 3 { Rectangle().fill(Palette.fg).frame(width: 1) }
@@ -265,6 +269,7 @@ enum CreationArt {
         // Icon keys from the Sheet's own icon type in shared/src/family.ts.
         "cage": sheet("cage", ["lock", "lightning"]),
         "fireshield": sheet("fireshield", ["shield", "fire"]),
+        "house": sheet("house", ["nail", "spring"]),
     ]
 
     private static func sheet(_ style: String, _ icons: [String]) -> CreationSheetArt {
