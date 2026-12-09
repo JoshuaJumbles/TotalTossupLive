@@ -321,6 +321,11 @@ export interface TrifectaNightState<TIcon extends string = string> {
  * life (`lightning`). */
 export type CageIcon = 'lock' | 'lightning';
 
+/** FireShield's two grid symbols. The humans are raising a shield over
+ * themselves, panel by panel (`shield`), against the fire the demons are
+ * raining down on it (`fire`). */
+export type FireShieldIcon = 'shield' | 'fire';
+
 /** One grid cell on a Creation Sheet: some number of copies of one side's
  * symbol, and that count is how many of its own zones that side fills in.
  * One to three on every Sheet. */
@@ -411,7 +416,8 @@ export type SheetStyle =
   | 'demonking'
   | 'nightmare'
   | 'rpf'
-  | 'cage';
+  | 'cage'
+  | 'fireshield';
 
 export interface Sheet {
   id: string;

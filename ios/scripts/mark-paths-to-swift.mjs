@@ -141,7 +141,10 @@ console.log(`\nwrote ios/Shared/TrifectaMarkArt.swift (${(out.length / 1024).toF
 // own space. So it goes through the same reader and the same writer, and
 // the only thing that differs is the count it is checked against.
 
-const CREATION_SHEETS = [['cage', 'cageFillPaths.ts']];
+const CREATION_SHEETS = [
+  ['cage', 'cageFillPaths.ts'],
+  ['fireshield', 'fireshieldFillPaths.ts'],
+];
 
 const creationBodies = [];
 for (const [style, file] of CREATION_SHEETS) {

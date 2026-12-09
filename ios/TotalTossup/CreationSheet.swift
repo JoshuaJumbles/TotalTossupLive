@@ -264,6 +264,7 @@ enum CreationArt {
     static let all: [String: CreationSheetArt] = [
         // Icon keys from the Sheet's own icon type in shared/src/family.ts.
         "cage": sheet("cage", ["lock", "lightning"]),
+        "fireshield": sheet("fireshield", ["shield", "fire"]),
     ]
 
     private static func sheet(_ style: String, _ icons: [String]) -> CreationSheetArt {

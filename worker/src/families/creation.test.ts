@@ -101,6 +101,49 @@ describe('Cage arrangement', () => {
   });
 });
 
+describe('FireShield arrangement', () => {
+  const fireShield = sheetConfig('fireshield');
+
+  it("matches Joshua's grid export, row by row", () => {
+    const read = (index: number) => {
+      const pair = fireShield.arrangement[index];
+      const show = (cell: { side: Side; count: number }) => `${cell.side === 'humans' ? 'shield' : 'fire'}x${cell.count}`;
+      return `${show(pair.o)} | ${show(pair.x)}`;
+    };
+    expect(read(6)).toBe('firex1 | shieldx3'); // XXO
+    expect(read(4)).toBe('shieldx2 | firex2'); // XOO
+    expect(read(2)).toBe('shieldx1 | firex1'); // OXO
+    expect(read(0)).toBe('shieldx1 | firex2'); // OOO
+    expect(read(7)).toBe('shieldx2 | firex3'); // XXX
+    expect(read(5)).toBe('firex2 | shieldx1'); // XOX
+    expect(read(3)).toBe('firex1 | shieldx2'); // OXX
+    expect(read(1)).toBe('firex1 | shieldx1'); // OOX
+  });
+
+  it('names the shield as the humans and the fire as the demons', () => {
+    expect(fireShield.icons).toEqual({ humans: 'shield', demons: 'fire' });
+  });
+});
+
+describe('every Creation Sheet', () => {
+  for (const sheet of CREATION_PRESET.sheets) {
+    const sheetConfig = sheet.config as CreationSheetConfig;
+    const cells = Object.values(sheetConfig.arrangement).flatMap((pair) => [pair.o, pair.x]);
+
+    it(`${sheet.id}: one cell for each side in every pair`, () => {
+      for (const pair of Object.values(sheetConfig.arrangement)) expect(pair.o.side).not.toBe(pair.x.side);
+    });
+
+    it(`${sheet.id}: the Family's spread of cells and twelve zones a side`, () => {
+      for (const side of ['humans', 'demons'] as const) {
+        const counts = cells.filter((cell) => cell.side === side).map((cell) => cell.count).sort((a, b) => a - b);
+        expect(counts, side).toEqual(CELL_COUNTS_PER_SIDE);
+        expect(sheetConfig.zones[side], side).toHaveLength(ZONES_PER_SIDE);
+      }
+    });
+  }
+});
+
 describe('creationEngine', () => {
   it('does not close a round before all 4 flips land', () => {
     const outcome = playRound(creationEngine.initNight(config, noShuffle), [T, T, T]);
