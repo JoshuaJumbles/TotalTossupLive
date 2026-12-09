@@ -191,6 +191,14 @@ struct ContentView: View {
                         TrifectaSheet(snapshot: snapshot, night: night, config: sheet, art: art, marks: marks)
                     } else if let night = snapshot.rpfNight, let sheet = snapshot.rpfSheet {
                         RpfSheet(snapshot: snapshot, night: night, config: sheet)
+                    } else if let night = snapshot.creationNight,
+                              let sheet = snapshot.creationSheet,
+                              let art = CreationArt.forStyle(snapshot.sheetStyle),
+                              let fills = CreationFillArt.forStyle(snapshot.sheetStyle) {
+                        // Like Trifecta, a Sheet whose fills have not been
+                        // generated yet falls through to the scoreboard
+                        // rather than showing a scene nothing fills in.
+                        CreationSheet(snapshot: snapshot, night: night, config: sheet, art: art, fills: fills)
                     }
                     PhaseCard(snapshot: snapshot)
                     scores(snapshot)

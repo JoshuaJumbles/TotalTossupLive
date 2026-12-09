@@ -14,6 +14,9 @@
  * many, and two that bled together as one too few, and either fails the
  * run against the Family's fixed count.
  *
+ * The strokes are then checked against the line art itself: the run fails
+ * if any of a zone's hatch would show outside that zone (see verify).
+ *
  * The hatch is computed here rather than clipped at render time for three
  * reasons. The hand has to follow real strokes, and a clipped pattern's
  * lines run on across the whole bounding box; both platforms then draw
@@ -663,6 +666,105 @@ async function build(name, sheet) {
   return result
 }
 
+/**
+ * Checks the one thing the eye is bad at: that no stroke shows anywhere
+ * but inside its own zone.
+ *
+ * The hatch deliberately runs a little past the edge of the fill so its
+ * ends tuck under the ink. How far is safe depends on things this script
+ * doesn't control -- how thick the Sheet's lines are, and whether the
+ * zone map was itself grown outward before it was filled (Joshua expands
+ * his selections so they sit under the ink too). Each allowance is fine
+ * alone, and together they still fit under Cage's lines, but on a Sheet
+ * drawn with a thinner pen the two could add up to ink poking out the
+ * far side of a line. So rather than reason about it, this draws every
+ * zone's strokes over the real line art and looks.
+ *
+ * A stroke pixel the ink doesn't cover has to be in some patch of blank
+ * paper. It should be the zone's own patch. If it's another, that's a
+ * leak -- unless that patch lies wholly inside the zone's map, which
+ * means it is a detail drawn inside the zone (a keyhole on a lock) that
+ * was painted over on purpose.
+ */
+async function verify(name, sheet, result) {
+  const { width: W, height: H } = RASTER
+  const { data: scene } = await sharp(sheet.scene).ensureAlpha().resize(W, H, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true })
+  const ink = new Uint8Array(W * H)
+  for (let i = 0; i < W * H; i++) ink[i] = scene[i * 4 + 3] >= 128 ? 1 : 0
+
+  // Every patch of blank paper, as 4-connected areas of not-ink.
+  const paper = new Int32Array(W * H).fill(-1)
+  const paperSize = []
+  const stack = new Int32Array(W * H)
+  for (let start = 0; start < W * H; start++) {
+    if (ink[start] || paper[start] !== -1) continue
+    const id = paperSize.length
+    let top = 0
+    let size = 0
+    stack[top++] = start
+    paper[start] = id
+    while (top > 0) {
+      const p = stack[--top]
+      size++
+      const x = p % W
+      const y = (p - x) / W
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1]) {
+        if (q < 0 || ink[q] || paper[q] !== -1) continue
+        paper[q] = id
+        stack[top++] = q
+      }
+    }
+    paperSize.push(size)
+  }
+
+  const leaks = []
+  for (const side of SIDES) {
+    for (const z of result[side]) {
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${VIEW.width} ${VIEW.height}">` +
+        z.strokes.map((st) => `<path d="${st.d}" fill="none" stroke="#000" stroke-width="${STYLE.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`).join('') +
+        `</svg>`
+      const { data: drawn } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+      const shows = new Map()
+      for (let i = 0; i < W * H; i++) {
+        if (drawn[i * 4 + 3] < 128 || ink[i]) continue
+        shows.set(paper[i], (shows.get(paper[i]) ?? 0) + 1)
+      }
+      if (shows.size === 0) {
+        leaks.push(`${side} zone ${z.index}: none of its hatch is visible at all`)
+        continue
+      }
+      const own = [...shows.entries()].sort((a, b) => b[1] - a[1])[0][0]
+
+      // How much of each other patch the zone's own map covers.
+      const covered = new Map()
+      const zone = z.zone
+      for (let y = 0; y < zone.h; y++) {
+        for (let x = 0; x < zone.w; x++) {
+          if (!zone.mask[y * zone.w + x]) continue
+          const id = paper[(y + zone.oy) * W + (x + zone.ox)]
+          if (id >= 0 && shows.has(id)) covered.set(id, (covered.get(id) ?? 0) + 1)
+        }
+      }
+      let leaked = 0
+      for (const [id, count] of shows) {
+        if (id === own) continue
+        if ((covered.get(id) ?? 0) >= paperSize[id]) continue // a detail inside the zone
+        leaked += count
+      }
+      // A few pixels are antialiasing along the ink's own soft edge.
+      if (leaked > 6) leaks.push(`${side} zone ${z.index} (${side === 'humans' ? 'H' : 'D'}${z.index + 1}): ${leaked}px of hatch shows outside the zone`)
+    }
+  }
+  if (leaks.length > 0) {
+    throw new Error(
+      `${name}: the hatch shows outside its zones.\n    ${leaks.join('\n    ')}\n` +
+        `  The strokes overrun the fill by STYLE.inset so they tuck under the ink; on this Sheet that is\n` +
+        `  further than the lines are thick. Raise STYLE.inset, or fill the zone map without expanding it.`,
+    )
+  }
+}
+
 function emit(name, sheet, result) {
   const side = (s) =>
     result[s]
@@ -743,6 +845,7 @@ const wanted = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--p
 for (const [name, sheet] of Object.entries(SHEETS)) {
   if (wanted.length > 0 && !wanted.includes(name)) continue
   const result = await build(name, sheet)
+  await verify(name, sheet, result)
   emit(name, sheet, result)
   for (const side of SIDES) {
     const strokes = result[side].reduce((n, z) => n + z.strokes.length, 0)
