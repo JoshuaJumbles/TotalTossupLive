@@ -24,6 +24,7 @@ import { CreationNightSheetScreen } from './CreationNightSheetScreen'
 import { CAGE_SHEET_ART } from '../lib/cageSheetArt'
 import { FIRESHIELD_SHEET_ART } from '../lib/fireshieldSheetArt'
 import { HOUSE_SHEET_ART } from '../lib/houseSheetArt'
+import { MECH_SHEET_ART } from '../lib/mechSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -111,6 +112,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'house') {
     return <CreationNightSheetScreen snapshot={snapshot} art={HOUSE_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'mech') {
+    return <CreationNightSheetScreen snapshot={snapshot} art={MECH_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {

@@ -331,6 +331,11 @@ export type FireShieldIcon = 'shield' | 'fire';
  * winds through its rooms, segment by segment (`spring`). */
 export type HouseIcon = 'nail' | 'spring';
 
+/** Mech's two grid symbols. The humans are building a machine, plate by
+ * plate (`wrench`), to meet what the demons are pulling through a portal,
+ * segment by segment (`tentacles`). */
+export type MechIcon = 'wrench' | 'tentacles';
+
 /** One grid cell on a Creation Sheet: some number of copies of one side's
  * symbol, and that count is how many of its own zones that side fills in.
  * One to three on every Sheet. */
@@ -423,7 +428,8 @@ export type SheetStyle =
   | 'rpf'
   | 'cage'
   | 'fireshield'
-  | 'house';
+  | 'house'
+  | 'mech';
 
 export interface Sheet {
   id: string;

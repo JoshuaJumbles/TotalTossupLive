@@ -1,4 +1,4 @@
-import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, HouseIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -11,6 +11,7 @@ import { TARGETS_PER_SIDE } from './families/trifecta';
 import { CAGE_ARRANGEMENT, CAGE_ZONES } from './families/cageData';
 import { FIRESHIELD_ARRANGEMENT, FIRESHIELD_ZONES } from './families/fireShieldData';
 import { HOUSE_ARRANGEMENT, HOUSE_ZONES } from './families/houseData';
+import { MECH_ARRANGEMENT, MECH_ZONES } from './families/mechData';
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
@@ -890,9 +891,29 @@ function houseSheet(): Sheet {
 }
 
 
+/** Mech -- the humans build a machine of twelve parts to meet the three
+ * tentacles, four segments each, the demons are pulling through a
+ * portal. */
+function mechSheet(): Sheet {
+  const config: CreationSheetConfig<MechIcon> = {
+    familyId: 'creation',
+    icons: { humans: 'wrench', demons: 'tentacles' },
+    arrangement: MECH_ARRANGEMENT,
+    zones: MECH_ZONES,
+  };
+  return {
+    id: 'mech',
+    familyId: 'creation',
+    name: 'Mech',
+    style: 'mech',
+    config,
+  };
+}
+
+
 /** A playlist, newest first, for the same reason TRIFECTA_SHEETS is: a
  * freshly reset channel should demo whatever is under review. */
-export const CREATION_SHEETS: Sheet[] = [houseSheet(), fireShieldSheet(), cageSheet()];
+export const CREATION_SHEETS: Sheet[] = [mechSheet(), houseSheet(), fireShieldSheet(), cageSheet()];
 
 /** A preview channel for the Creation Family, isolated while the Family
  * is built out -- the role every other per-Family preview preset plays.
