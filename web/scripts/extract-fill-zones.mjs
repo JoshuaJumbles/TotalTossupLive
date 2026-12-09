@@ -107,6 +107,13 @@ const SHEETS = {
     output: lib('fireshieldFillPaths.ts'),
     exportName: 'FIRESHIELD_FILL_ART',
   },
+  house: {
+    map: asset('house/zones/house-zones.png'),
+    scene: asset('house/house-scene.png'),
+    shapes: asset('house/zones/house-zones.svg'),
+    output: lib('houseFillPaths.ts'),
+    exportName: 'HOUSE_FILL_ART',
+  },
 }
 
 const SIDES = /** @type {const} */ (['humans', 'demons'])
