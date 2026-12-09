@@ -56,14 +56,14 @@ export function CreationGrid<TIcon extends string>({
               key={`${row}-${col}`}
               // The label sits on the line between a pair's two cells, so
               // the O cell gives up room on its right and the X on its left.
-              className={`flex items-center justify-center gap-px ${half === 'o' ? 'pr-5' : 'pl-5'} ${borderClass}`}
+              className={`flex items-center justify-center gap-px ${half === 'o' ? 'pr-[20%]' : 'pl-[20%]'} ${borderClass}`}
             >
               {Array.from({ length: cell.count }, (_, i) => (
                 <div
                   key={i}
                   // Same colour-shift dim the other grids use: "not in
                   // play" is a lighter ink, not a see-through element.
-                  className={`h-6 w-[18px] shrink-0 transition-colors duration-300 ${possible ? 'bg-fg' : 'bg-fg/25'}`}
+                  className={`aspect-[3/4] h-[60%] shrink-0 transition-colors duration-300 ${possible ? 'bg-fg' : 'bg-fg/25'}`}
                   style={maskStyle(iconSrc[icons[cell.side]])}
                 />
               ))}

@@ -15,7 +15,8 @@
  *
  * and writes web/src/assets/<sheet>/:
  *
- *   <sheet>-scene.png          1200 wide, the size every Sheet's scene ships at
+ *   <sheet>-scene.png          1200 wide, the size every Sheet's scene ships at,
+ *                              ink only
  *   zones/<sheet>-zones.png    a clean quarter of the source, nearest-neighbour,
  *                              so no blended colour is invented at a zone's edge
  *   symbols/<name>.png         ink only -- see inkOnly below
@@ -59,7 +60,17 @@ if (width % 4 !== 0 || height % 4 !== 0) {
   throw new Error(`the canvas is ${width}x${height}, which doesn't quarter cleanly`)
 }
 
-await scene.resize(1200).png({ compressionLevel: 9 }).toFile(join(out, `${sheet}-scene.png`))
+// The scene goes through inkOnly too (defined below, hoisted): it is drawn
+// as a mask like the symbols, and a Sheet can carry ink that is meant to
+// be dimmer than the rest -- FireShield's swirls inside the shield. As a
+// plain mask every grey would come out as full-strength ink.
+//
+// "Black" is measured rather than assumed: the Sheets are inked in a very
+// dark grey, not #000, and reading that as nine-tenths ink would wash the
+// whole drawing out a little. The Sheet's usual ink is full strength and
+// everything lighter is dim in proportion.
+const sized = await scene.resize(1200).png().toBuffer()
+await (await inkOnly(sized, await usualInk(sized))).toFile(join(out, `${sheet}-scene.png`))
 await sharp(zonesPath)
   .resize(width / 4, height / 4, { kernel: 'nearest', fit: 'fill' })
   .png({ palette: true, compressionLevel: 9 })
@@ -67,19 +78,38 @@ await sharp(zonesPath)
 
 /**
  * Every icon in the app is drawn as a mask and tinted with the live
- * colour scheme, so only its alpha matters. These symbols are exported
+ * colour scheme, so only its alpha matters. The symbols are exported
  * with their insides painted white, which as a mask would be a solid
  * silhouette. This keeps the ink and drops the paint: a pixel's opacity
- * becomes how dark it was.
+ * becomes how dark it was, so grey ink stays as dim as it was drawn.
+ *
+ * @param {string | Buffer} path a file, or an image already in memory
+ * @param {number} black the luminance to count as full-strength ink
  */
-async function inkOnly(path) {
+async function inkOnly(path, black = 0) {
   const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   for (let i = 0; i < info.width * info.height; i++) {
-    const luminance = (data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114) / 255
-    data[i * 4 + 3] = Math.round(data[i * 4 + 3] * (1 - luminance))
+    const strength = Math.min(1, (1 - luminanceAt(data, i)) / (1 - black))
+    data[i * 4 + 3] = Math.round(data[i * 4 + 3] * strength)
     data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 0
   }
   return sharp(data, { raw: info }).png({ compressionLevel: 9 })
+}
+
+function luminanceAt(data, i) {
+  return (data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114) / 255
+}
+
+/** The luminance of the ink most of a drawing is made of: the median over
+ * its solid pixels, which the bold outlines dominate. */
+async function usualInk(image) {
+  const { data, info } = await sharp(image).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const solid = []
+  for (let i = 0; i < info.width * info.height; i++) {
+    if (data[i * 4 + 3] >= 250) solid.push(luminanceAt(data, i))
+  }
+  solid.sort((a, b) => a - b)
+  return solid.length ? solid[solid.length >> 1] : 0
 }
 
 const symbols = files.filter((f) => /^Symbol_.*\.png$/i.test(f))
