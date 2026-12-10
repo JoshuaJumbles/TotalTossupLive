@@ -1,4 +1,5 @@
 import type { CreationCell, CreationZone, Side } from '@total-tossup-live/shared';
+import { zonesInOrder, zonesShuffled } from './creationZones';
 
 const hands = (count: number): CreationCell => ({ side: 'humans', count });
 const blood = (count: number): CreationCell => ({ side: 'demons', count });
@@ -32,11 +33,11 @@ export const FIRSTAID_ARRANGEMENT: Record<number, { o: CreationCell; x: Creation
  * arm and six around the chest. The demons' twelve are the drops of
  * blood still flying.
  *
- * No tiers yet; see cageData.ts.
+ * The bandages go on in one fixed order from Joshua's priority list (see
+ * creationZones.ts): the chest wrap by wrap, then the arm. The drops of
+ * blood have no order and are shuffled fresh every Night.
  */
-const untiered = (): CreationZone[] => Array.from({ length: 12 }, () => ({}));
-
 export const FIRSTAID_ZONES: Record<Side, CreationZone[]> = {
-  humans: untiered(),
-  demons: untiered(),
+  humans: zonesInOrder([12, 11, 10, 8, 9, 7, 1, 2, 3, 4, 5, 6]),
+  demons: zonesShuffled(),
 };

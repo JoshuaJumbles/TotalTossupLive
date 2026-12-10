@@ -1,4 +1,5 @@
 import type { CreationCell, CreationZone, Side } from '@total-tossup-live/shared';
+import { zonesByPriority } from './creationZones';
 
 const shields = (count: number): CreationCell => ({ side: 'humans', count });
 const fires = (count: number): CreationCell => ({ side: 'demons', count });
@@ -35,11 +36,11 @@ export const FIRESHIELD_ARRANGEMENT: Record<number, { o: CreationCell; x: Creati
  * and the one inside it are two zones, since the line between them is
  * what separates them.
  *
- * No tiers yet; see cageData.ts.
+ * Both sides are filled by Joshua's priority lists (see
+ * creationZones.ts): the humans' in four stages and the demons' in two,
+ * each stage in an order shuffled fresh every Night.
  */
-const untiered = (): CreationZone[] => Array.from({ length: 12 }, () => ({}));
-
 export const FIRESHIELD_ZONES: Record<Side, CreationZone[]> = {
-  humans: untiered(),
-  demons: untiered(),
+  humans: zonesByPriority([[8, 11, 9, 5, 2, 3], [10, 4], [12, 1], [7, 6]]),
+  demons: zonesByPriority([[8, 7, 6, 3, 9, 11, 2, 5], [10, 12, 1, 4]]),
 };

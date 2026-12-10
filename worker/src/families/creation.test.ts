@@ -3,6 +3,7 @@ import type { CoinFace, CreationNightState, CreationSheetConfig, Side } from '@t
 import { cellIsPossible } from '@total-tossup-live/shared';
 import { CELL_COUNTS_PER_SIDE, creationEngine, ZONES_PER_SIDE } from './creation';
 import { CREATION_PRESET } from '../presets';
+import { zonesByPriority, zonesInOrder, zonesShuffled } from './creationZones';
 
 /** Looked up by id rather than by position, since CREATION_SHEETS is a
  * playlist whose order changes as Sheets go to the front for review. */
@@ -12,7 +13,14 @@ function sheetConfig(id: string): CreationSheetConfig {
   return sheet.config as CreationSheetConfig;
 }
 
-const config = sheetConfig('cage');
+/** Cage's grid with no priorities on its zones. The engine tests below
+ * name exact zones, which only a fill order that follows the shuffle
+ * alone lets them do; the Sheets' real priorities have tests of their
+ * own. */
+const config: CreationSheetConfig = {
+  ...sheetConfig('cage'),
+  zones: { humans: zonesShuffled(), demons: zonesShuffled() },
+};
 
 const T = 'tails' as CoinFace;
 const H = 'heads' as CoinFace;
@@ -219,6 +227,82 @@ describe('Family Magic arrangement', () => {
   it('names the hearts as the humans and the teeth as the demons', () => {
     expect(familyMagic.icons).toEqual({ humans: 'heart', demons: 'teeth' });
   });
+});
+
+describe('zone priorities', () => {
+  it('reads a list the way Joshua writes one: printed numbers, grouped into tiers', () => {
+    const zones = zonesByPriority([[4, 1, 12, 9], [8, 5], [6, 7], [10, 11, 3, 2]]);
+    expect(zones.map((zone) => zone.tier)).toEqual([0, 3, 3, 0, 1, 2, 2, 1, 0, 3, 3, 0]);
+  });
+
+  it('makes each zone its own tier when the list has no groups', () => {
+    const zones = zonesInOrder([12, 11, 10, 8, 9, 7, 1, 2, 3, 4, 5, 6]);
+    const start = creationEngine.initNight({ ...config, zones: { humans: zones, demons: zonesShuffled() } }, reversed);
+    // Whatever the shuffle does, the order is the list's (as indexes).
+    expect(start.fillOrder.humans).toEqual([11, 10, 9, 7, 8, 6, 0, 1, 2, 3, 4, 5]);
+  });
+
+  it('refuses a list with a zone doubled, dropped or out of range', () => {
+    expect(() => zonesByPriority([[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 11]])).toThrow('Zone 11 is listed twice');
+    expect(() => zonesByPriority([[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11]])).toThrow('Zone(s) 12 are not listed');
+    expect(() => zonesByPriority([[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 18]])).toThrow('Zone 18 is not one of 1-12');
+  });
+
+  // Joshua's lists as he sent them (2026-12-10), with two slips of the
+  // key put right: Family Magic's demons had D8 twice and no D7, and its
+  // humans had an H18 and no H8. A line with no slashes is a fixed order;
+  // a side with no line is shuffled.
+  const LISTS: Record<string, { humans?: string; demons?: string }> = {
+    cage: {
+      humans: 'H4 H1 H12 H9 / H8 H5 / H6 H7 / H10 H11 H3 H2',
+      demons: 'D11 D12 D3 D5 D8 D7 D10 / D4 D6 D9 D2 / D1',
+    },
+    fireshield: {
+      humans: 'H8 H11 H9 H5 H2 H3 / H10 H4 / H12 H1 / H7 H6',
+      demons: 'D8 D7 D6 D3 D9 D11 D2 D5 / D10 D12 D1 D4',
+    },
+    house: {
+      humans: 'H9 H7 H6 / H8 H4 / H10 H5 / H1 H3 H11 / H12 / H2',
+      demons: 'D9 / D8 / D7 / D6 / D5 / D3 / D2 / D4 / D10 / D11 / D12 / D1',
+    },
+    mech: {
+      humans: 'H6 H4 H1 / H8 H5 H2 / H9 H7 H3 / H10 H11 / H12',
+      demons: 'D4 D7 D8 / D3 D6 D10 / D1 D5 D9 / D12 D2 D11',
+    },
+    firstaid: {
+      humans: 'H12 / H11 / H10 / H8 / H9 / H7 / H1 / H2 / H3 / H4 / H5 / H6',
+    },
+    familymagic: {
+      humans: 'H7 / H12 H4 H9 / H11 H3 H8 / H10 H5 H2 / H6 / H1',
+      demons: 'D3 D6 / D1 D8 / D12 D9 / D4 D5 / D2 D7 / D11 D10',
+    },
+  };
+
+  /** A side's zones written back out the way the lists are, numbers
+   * ascending inside a tier. */
+  const written = (id: string, side: Side) => {
+    const letter = side === 'humans' ? 'H' : 'D';
+    const tiers = new Map<number, number[]>();
+    sheetConfig(id).zones[side].forEach((zone, index) => {
+      const tier = zone.tier ?? 0;
+      tiers.set(tier, [...(tiers.get(tier) ?? []), index + 1]);
+    });
+    return [...tiers.keys()].sort((a, b) => a - b).map((tier) => tiers.get(tier)!.map((n) => `${letter}${n}`).join(' ')).join(' / ');
+  };
+  const sorted = (list: string) =>
+    list.split(' / ').map((tier) => tier.split(' ').sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).join(' ')).join(' / ');
+
+  for (const sheet of CREATION_PRESET.sheets) {
+    it(`${sheet.id}: zones carry Joshua's priority lists`, () => {
+      const lists = LISTS[sheet.id];
+      expect(lists, 'every Sheet is in the table, even with no lists').toBeDefined();
+      for (const side of ['humans', 'demons'] as const) {
+        const list = lists[side];
+        if (list) expect(written(sheet.id, side), side).toBe(sorted(list));
+        else expect(sheetConfig(sheet.id).zones[side].every((zone) => zone.tier === undefined), side).toBe(true);
+      }
+    });
+  }
 });
 
 describe('every Creation Sheet', () => {

@@ -1,4 +1,5 @@
 import type { CreationCell, CreationZone, Side } from '@total-tossup-live/shared';
+import { zonesByPriority, zonesInOrder } from './creationZones';
 
 const nails = (count: number): CreationCell => ({ side: 'humans', count });
 const springs = (count: number): CreationCell => ({ side: 'demons', count });
@@ -32,11 +33,11 @@ export const HOUSE_ARRANGEMENT: Record<number, { o: CreationCell; x: CreationCel
  * together. The demons' twelve are the segments of the creature winding
  * through its rooms, head to tail.
  *
- * No tiers yet; see cageData.ts.
+ * Both sides are filled by Joshua's priority lists (see
+ * creationZones.ts): the house in six stages, each shuffled fresh every
+ * Night, and the creature in one fixed order, segment after segment.
  */
-const untiered = (): CreationZone[] => Array.from({ length: 12 }, () => ({}));
-
 export const HOUSE_ZONES: Record<Side, CreationZone[]> = {
-  humans: untiered(),
-  demons: untiered(),
+  humans: zonesByPriority([[9, 7, 6], [8, 4], [10, 5], [1, 3, 11], [12], [2]]),
+  demons: zonesInOrder([9, 8, 7, 6, 5, 3, 2, 4, 10, 11, 12, 1]),
 };
