@@ -173,6 +173,30 @@ describe('Mech arrangement', () => {
   });
 });
 
+describe('First Aid arrangement', () => {
+  const firstAid = sheetConfig('firstaid');
+
+  it("matches Joshua's grid export, row by row", () => {
+    const read = (index: number) => {
+      const pair = firstAid.arrangement[index];
+      const show = (cell: { side: Side; count: number }) => `${cell.side === 'humans' ? 'hand' : 'blood'}x${cell.count}`;
+      return `${show(pair.o)} | ${show(pair.x)}`;
+    };
+    expect(read(6)).toBe('bloodx1 | handx2'); // XXO
+    expect(read(4)).toBe('handx1 | bloodx2'); // XOO
+    expect(read(2)).toBe('handx1 | bloodx1'); // OXO
+    expect(read(0)).toBe('bloodx2 | handx3'); // OOO
+    expect(read(7)).toBe('bloodx3 | handx1'); // XXX
+    expect(read(5)).toBe('handx2 | bloodx1'); // XOX
+    expect(read(3)).toBe('handx2 | bloodx2'); // OXX
+    expect(read(1)).toBe('bloodx1 | handx1'); // OOX
+  });
+
+  it('names the hands as the humans and the blood as the demons', () => {
+    expect(firstAid.icons).toEqual({ humans: 'hand', demons: 'blood' });
+  });
+});
+
 describe('every Creation Sheet', () => {
   for (const sheet of CREATION_PRESET.sheets) {
     const sheetConfig = sheet.config as CreationSheetConfig;

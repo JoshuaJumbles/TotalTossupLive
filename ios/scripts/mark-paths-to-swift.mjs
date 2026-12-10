@@ -146,6 +146,7 @@ const CREATION_SHEETS = [
   ['fireshield', 'fireshieldFillPaths.ts'],
   ['house', 'houseFillPaths.ts'],
   ['mech', 'mechFillPaths.ts'],
+  ['firstaid', 'firstaidFillPaths.ts'],
 ];
 
 const creationBodies = [];

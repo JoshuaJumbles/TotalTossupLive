@@ -1,4 +1,4 @@
-import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -12,6 +12,7 @@ import { CAGE_ARRANGEMENT, CAGE_ZONES } from './families/cageData';
 import { FIRESHIELD_ARRANGEMENT, FIRESHIELD_ZONES } from './families/fireShieldData';
 import { HOUSE_ARRANGEMENT, HOUSE_ZONES } from './families/houseData';
 import { MECH_ARRANGEMENT, MECH_ZONES } from './families/mechData';
+import { FIRSTAID_ARRANGEMENT, FIRSTAID_ZONES } from './families/firstAidData';
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
@@ -910,10 +911,28 @@ function mechSheet(): Sheet {
   };
 }
 
+/** First Aid -- the humans wind twelve wraps of bandage around a wounded
+ * man's arm and chest while twelve drops of blood are still in the air. */
+function firstAidSheet(): Sheet {
+  const config: CreationSheetConfig<FirstAidIcon> = {
+    familyId: 'creation',
+    icons: { humans: 'hand', demons: 'blood' },
+    arrangement: FIRSTAID_ARRANGEMENT,
+    zones: FIRSTAID_ZONES,
+  };
+  return {
+    id: 'firstaid',
+    familyId: 'creation',
+    name: 'First Aid',
+    style: 'firstaid',
+    config,
+  };
+}
+
 
 /** A playlist, newest first, for the same reason TRIFECTA_SHEETS is: a
  * freshly reset channel should demo whatever is under review. */
-export const CREATION_SHEETS: Sheet[] = [mechSheet(), houseSheet(), fireShieldSheet(), cageSheet()];
+export const CREATION_SHEETS: Sheet[] = [firstAidSheet(), mechSheet(), houseSheet(), fireShieldSheet(), cageSheet()];
 
 /** A preview channel for the Creation Family, isolated while the Family
  * is built out -- the role every other per-Family preview preset plays.

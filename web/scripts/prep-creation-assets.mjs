@@ -23,7 +23,7 @@
  */
 import { mkdirSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { dirname, resolve, join } from 'node:path'
+import { basename, dirname, resolve, join } from 'node:path'
 import sharp from 'sharp'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -44,8 +44,14 @@ const find = (pattern, what) => {
   return join(source, match)
 }
 
-const scenePath = find(/^Creation(?!.*(Zones|Grid)).*\.png$/i, 'scene art')
 const zonesPath = find(/^Creation.*Zones\.png$/i, 'zone map')
+// The scene is named off the zone map rather than matched loosely, so a
+// working copy kept beside it (CreationFirstAid-LightInkBackup.png) is
+// never mistaken for it.
+const sceneName = basename(zonesPath).replace(/Zones\.png$/i, '.png')
+const sceneFile = files.find((f) => f.toLowerCase() === sceneName.toLowerCase())
+if (!sceneFile) throw new Error(`no scene art in ${source} (looked for ${sceneName})`)
+const scenePath = join(source, sceneFile)
 
 const scene = sharp(scenePath)
 const { width, height } = await scene.metadata()
