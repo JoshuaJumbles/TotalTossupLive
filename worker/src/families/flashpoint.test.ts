@@ -84,8 +84,8 @@ describe('Arm Wrestle', () => {
     expect(boxes).toEqual(['demons 6+6', 'humans 7+5', 'demons 6+6', 'humans 7+5']);
   });
 
-  it('names the hand as the humans and the flame as the demons, on a bar of twelve', () => {
-    expect(config.icons).toEqual({ humans: 'hand', demons: 'flame' });
+  it("gives each side its own hand, on a bar of twelve", () => {
+    expect(config.icons).toEqual({ humans: 'humanhand', demons: 'demonhand' });
     expect(config.barLength).toBe(12);
   });
 });

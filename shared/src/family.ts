@@ -415,8 +415,8 @@ export interface CreationNightState {
  * ------------------------------------------------------------------ */
 
 /** Arm Wrestle's two grid symbols: the humans' open hand and the demons'
- * burning one. */
-export type ArmWrestleIcon = 'hand' | 'flame';
+ * burning one, named as Joshua's exports are. */
+export type ArmWrestleIcon = 'humanhand' | 'demonhand';
 
 /** One grid cell on a Flashpoint Sheet: a number and the side it belongs
  * to. That side marks that many spaces on its own bar. */

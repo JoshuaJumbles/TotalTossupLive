@@ -1020,7 +1020,7 @@ for (const sheet of CREATION_SHEETS) {
 function armWrestleSheet(): Sheet {
   const config: FlashpointSheetConfig<ArmWrestleIcon> = {
     familyId: 'flashpoint',
-    icons: { humans: 'hand', demons: 'flame' },
+    icons: { humans: 'humanhand', demons: 'demonhand' },
     barLength: ARMWRESTLE_BAR_LENGTH,
     arrangement: ARMWRESTLE_ARRANGEMENT,
     lockBoxes: ARMWRESTLE_LOCK_BOXES,
