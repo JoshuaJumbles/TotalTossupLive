@@ -1,4 +1,5 @@
 import type { CreationCell, CreationZone, Side } from '@total-tossup-live/shared';
+import { zonesByPriority } from './creationZones';
 
 const wrenches = (count: number): CreationCell => ({ side: 'humans', count });
 const tentacles = (count: number): CreationCell => ({ side: 'demons', count });
@@ -33,11 +34,11 @@ export const MECH_ARRANGEMENT: Record<number, { o: CreationCell; x: CreationCell
  * feet. The demons' twelve are the three tentacles reaching out of the
  * portal, four segments each.
  *
- * No tiers yet; see cageData.ts.
+ * Both sides are filled by Joshua's priority lists (see
+ * creationZones.ts): the machine in five stages and the tentacles in
+ * four, each stage in an order shuffled fresh every Night.
  */
-const untiered = (): CreationZone[] => Array.from({ length: 12 }, () => ({}));
-
 export const MECH_ZONES: Record<Side, CreationZone[]> = {
-  humans: untiered(),
-  demons: untiered(),
+  humans: zonesByPriority([[6, 4, 1], [8, 5, 2], [9, 7, 3], [10, 11], [12]]),
+  demons: zonesByPriority([[4, 7, 8], [3, 6, 10], [1, 5, 9], [12, 2, 11]]),
 };

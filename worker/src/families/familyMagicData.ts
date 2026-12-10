@@ -1,4 +1,5 @@
 import type { CreationCell, CreationZone, Side } from '@total-tossup-live/shared';
+import { zonesByPriority } from './creationZones';
 
 const hearts = (count: number): CreationCell => ({ side: 'humans', count });
 const teeth = (count: number): CreationCell => ({ side: 'demons', count });
@@ -36,11 +37,14 @@ export const FAMILYMAGIC_ARRANGEMENT: Record<number, { o: CreationCell; x: Creat
  * demons' twelve are the six teeth of the mouth the beam is fired into,
  * an outer and an inner part of each.
  *
- * No tiers yet; see cageData.ts.
+ * Both sides are filled by Joshua's priority lists (see
+ * creationZones.ts). The spell runs the way it is cast: the innermost
+ * heart, the other hearts, the orbs' rings, the bolts, the burst, the
+ * beam. The teeth close a pair at a time, top and bottom together: the
+ * three inner parts from the back of the mouth forward, then the three
+ * outer parts the same way.
  */
-const untiered = (): CreationZone[] => Array.from({ length: 12 }, () => ({}));
-
 export const FAMILYMAGIC_ZONES: Record<Side, CreationZone[]> = {
-  humans: untiered(),
-  demons: untiered(),
+  humans: zonesByPriority([[7], [12, 4, 9], [11, 3, 8], [10, 5, 2], [6], [1]]),
+  demons: zonesByPriority([[3, 6], [1, 8], [12, 9], [4, 5], [2, 7], [11, 10]]),
 };

@@ -1,4 +1,5 @@
 import type { CreationCell, CreationZone, Side } from '@total-tossup-live/shared';
+import { zonesByPriority } from './creationZones';
 
 const locks = (count: number): CreationCell => ({ side: 'humans', count });
 const bolts = (count: number): CreationCell => ({ side: 'demons', count });
@@ -34,14 +35,11 @@ export const CAGE_ARRANGEMENT: Record<number, { o: CreationCell; x: CreationCell
  * halves of each of its two locks. The demons' twelve are the creature:
  * its four tentacles and the eight shards of its body.
  *
- * No tiers yet, so each Night fills both shapes in a fully shuffled
- * order. Joshua has said this Family will want priority lists -- its
- * theme is growing -- and that is giving these zones `tier` values,
- * nothing more; see CreationZone.
+ * Both sides are filled by Joshua's priority lists (see
+ * creationZones.ts): the cage in four stages and the creature in three,
+ * each stage in an order shuffled fresh every Night.
  */
-const untiered = (): CreationZone[] => Array.from({ length: 12 }, () => ({}));
-
 export const CAGE_ZONES: Record<Side, CreationZone[]> = {
-  humans: untiered(),
-  demons: untiered(),
+  humans: zonesByPriority([[4, 1, 12, 9], [8, 5], [6, 7], [10, 11, 3, 2]]),
+  demons: zonesByPriority([[11, 12, 3, 5, 8, 7, 10], [4, 6, 9, 2], [1]]),
 };
