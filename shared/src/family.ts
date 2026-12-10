@@ -410,6 +410,79 @@ export interface CreationNightState {
   lastRound: { side: Side; zones: number[] } | null;
 }
 
+/* ---------------------------------------------------------------------
+ * Flashpoint
+ * ------------------------------------------------------------------ */
+
+/** Arm Wrestle's two grid symbols: the humans' open hand and the demons'
+ * burning one, named as Joshua's exports are. */
+export type ArmWrestleIcon = 'humanhand' | 'demonhand';
+
+/** One grid cell on a Flashpoint Sheet: a number and the side it belongs
+ * to. That side marks that many spaces on its own bar. */
+export interface FlashpointCell {
+  side: Side;
+  value: number;
+}
+
+/** Where a cell sits in the grid: its pair, and which half of the pair. */
+export interface FlashpointCellRef {
+  pairIndex: number;
+  half: 'o' | 'x';
+}
+
+/** A lock box: two cells of one side, one above the other, behind a
+ * single lock. */
+export interface FlashpointLockBox {
+  cells: [FlashpointCellRef, FlashpointCellRef];
+}
+
+/**
+ * The Flashpoint Family: each side has a bar and races to fill it.
+ *
+ * A round is the same fixed 4-flip sequence resolving to one grid cell
+ * that Teamwork, Trifecta and Creation use (see symbolGrid.ts's
+ * resolveGridCell). The cell holds a number and belongs to one side,
+ * and that side marks that many spaces on its own bar. The first side
+ * to fill its bar wins the Night, and a number bigger than the spaces a
+ * side has left simply finishes it. The two bars are separate races --
+ * nothing one side does pushes the other back.
+ *
+ * What makes the Family is the lock boxes. Some cells sit two to a box
+ * behind a lock, and they are worth far more than the open ones. The
+ * first round to land on either cell of a locked box crosses off its
+ * lock and does nothing else; from then on both of its cells play like
+ * any other. Joshua's theme for it is a slow grind against a power
+ * move: opening a box is charging up, and it swings what the board is
+ * worth to a side.
+ */
+export interface FlashpointSheetConfig<TIcon extends string = string> extends SheetConfig {
+  familyId: 'flashpoint';
+  /** Each side's one symbol. */
+  icons: Record<Side, TIcon>;
+  /** How many spaces each side's bar has. Data rather than a constant:
+   * the bar is drawn by the clients, not baked into the art, so its
+   * length is the one dial for how long a Night runs. */
+  barLength: number;
+  arrangement: Record<number, { o: FlashpointCell; x: FlashpointCell }>;
+  lockBoxes: FlashpointLockBox[];
+}
+
+export interface FlashpointNightState {
+  familyId: 'flashpoint';
+  currentRound: { roundIndex: number; flips: Flip[] };
+  /** How many spaces of its bar each side has marked. */
+  marked: Record<Side, number>;
+  /** Indexes into config.lockBoxes, in the order they were opened. */
+  unlocked: number[];
+  /** What the round that just closed did, for the pause to draw. Either
+   * it opened a box (`unlocked` is that box's index and `spaces` is
+   * empty) or it marked the bar (`unlocked` is null and `spaces` holds
+   * the 0-based spaces just marked, in order). Null while a round is in
+   * progress. */
+  lastRound: { side: Side; unlocked: number | null; spaces: number[] } | null;
+}
+
 /** Which screen component renders a Night playing this Sheet. 'simple' is
  * the plain numeric debug view; 'battle' is the unit-grid + coin-row
  * visual; 'barricade', 'cloudfight', 'inferno', 'rooftop', 'rivershark',
@@ -441,7 +514,8 @@ export type SheetStyle =
   | 'house'
   | 'mech'
   | 'firstaid'
-  | 'familymagic';
+  | 'familymagic'
+  | 'armwrestle';
 
 export interface Sheet {
   id: string;
@@ -472,7 +546,8 @@ export type NightState =
   | TeamworkNightState
   | TrifectaNightState
   | RpfNightState
-  | CreationNightState;
+  | CreationNightState
+  | FlashpointNightState;
 
 /* ---------------------------------------------------------------------
  * Rock Paper Flipper

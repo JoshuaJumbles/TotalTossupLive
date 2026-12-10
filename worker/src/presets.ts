@@ -1,4 +1,4 @@
-import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -15,6 +15,8 @@ import { MECH_ARRANGEMENT, MECH_ZONES } from './families/mechData';
 import { FIRSTAID_ARRANGEMENT, FIRSTAID_ZONES } from './families/firstAidData';
 import { FAMILYMAGIC_ARRANGEMENT, FAMILYMAGIC_ZONES } from './families/familyMagicData';
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
+import { ARMWRESTLE_ARRANGEMENT, ARMWRESTLE_BAR_LENGTH, ARMWRESTLE_LOCK_BOXES } from './families/armWrestleData';
+import { assertFlashpointSheet } from './families/flashpoint';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
 import { INFERNO_ARRANGEMENT } from './families/infernoData';
@@ -1013,6 +1015,51 @@ for (const sheet of CREATION_SHEETS) {
   }
 }
 
+/** Arm Wrestle -- a king and a demon lock hands over a table, each side
+ * grinding its bar forward while the big numbers wait behind locks. */
+function armWrestleSheet(): Sheet {
+  const config: FlashpointSheetConfig<ArmWrestleIcon> = {
+    familyId: 'flashpoint',
+    icons: { humans: 'humanhand', demons: 'demonhand' },
+    barLength: ARMWRESTLE_BAR_LENGTH,
+    arrangement: ARMWRESTLE_ARRANGEMENT,
+    lockBoxes: ARMWRESTLE_LOCK_BOXES,
+  };
+  return {
+    id: 'armwrestle',
+    familyId: 'flashpoint',
+    name: 'Arm Wrestle',
+    style: 'armwrestle',
+    config,
+  };
+}
+
+/** A playlist, newest first, like the other Families'. One Sheet so far. */
+export const FLASHPOINT_SHEETS: Sheet[] = [armWrestleSheet()];
+
+/** A preview channel for the Flashpoint Family, isolated while the
+ * Family is built out -- the role every other per-Family preview preset
+ * plays, and the same Season shape as Creation's. */
+export const FLASHPOINT_PRESET: ChannelPreset = {
+  nightsPerWeek: 7,
+  weeksPerSeason: 1,
+  sheets: FLASHPOINT_SHEETS,
+  phaseDurationsMs: {
+    standby: 0,
+    season_launch: 3_000,
+    season_overview: 2_000,
+    flipping: PHASE_DURATIONS_MS.flipping,
+    round_resolved: PHASE_DURATIONS_MS.round_resolved,
+    night_won: PHASE_DURATIONS_MS.night_won,
+    week_won: 2_000,
+    season_won: 3_000,
+  },
+  autoStart: false,
+};
+
+// Flashpoint's invariants, checked at module load like Creation's.
+for (const sheet of FLASHPOINT_SHEETS) assertFlashpointSheet(sheet.id, sheet.config as FlashpointSheetConfig);
+
 // Validated once at module load (effectively "at boot", since this runs on
 // first import) rather than per-DO-instance-construction — these are fixed
 // constants, not something that varies at runtime.
@@ -1029,6 +1076,7 @@ for (const [name, preset] of Object.entries({
   TRIFECTA_PRESET,
   RPF_PRESET,
   CREATION_PRESET,
+  FLASHPOINT_PRESET,
 })) {
   if (!isValidContainerSize(preset.nightsPerWeek) || !isValidContainerSize(preset.weeksPerSeason)) {
     throw new Error(
@@ -1056,6 +1104,7 @@ const PRESETS_BY_CHANNEL: Record<string, ChannelPreset> = {
   trifecta: TRIFECTA_PRESET,
   rpf: RPF_PRESET,
   creation: CREATION_PRESET,
+  flashpoint: FLASHPOINT_PRESET,
 };
 
 export function presetFor(channelId: string): ChannelPreset {

@@ -106,6 +106,7 @@ describe('the channel directory', () => {
     expect(ids).toContain('trifecta');
     expect(ids).toContain('rpf');
     expect(ids).toContain('creation');
+    expect(ids).toContain('flashpoint');
     expect(new Set(ids).size).toBe(ids.length);
   });
 
