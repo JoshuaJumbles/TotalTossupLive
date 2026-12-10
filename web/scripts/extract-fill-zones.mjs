@@ -121,7 +121,30 @@ const SHEETS = {
     output: lib('mechFillPaths.ts'),
     exportName: 'MECH_FILL_ART',
   },
+  firstaid: {
+    map: asset('firstaid/zones/firstaid-zones.png'),
+    scene: asset('firstaid/firstaid-scene.png'),
+    shapes: asset('firstaid/zones/firstaid-zones.svg'),
+    output: lib('firstaidFillPaths.ts'),
+    exportName: 'FIRSTAID_FILL_ART',
+    // The middle wrap of the chest bandage ends in a round cap that only
+    // just kisses the bandage's right edge, and the two fills either side
+    // of it, each grown outward to sit under the ink, meet in the sliver
+    // beside the cap. This carries the line the last few pixels to the
+    // edge. All of it lies under ink, so nothing drawn changes.
+    cuts: [{ from: [725, 694], to: [765, 694] }],
+  },
 }
+
+/**
+ * A Sheet may also carry `cuts`: short segments, in map-raster pixels,
+ * along which the map is erased before its zones are counted. It is for
+ * the one case the map can't settle itself -- two zones whose fills touch
+ * where a line in the art stops a hair short -- and the fix that keeps
+ * Joshua's exports as they are. A cut belongs where the line would have
+ * gone, under ink, so it never shows.
+ */
+const CUT_WIDTH = 3
 
 const SIDES = /** @type {const} */ (['humans', 'demons'])
 
@@ -137,7 +160,7 @@ function classify(r, g, b, a) {
   return 0
 }
 
-async function loadMap(path) {
+async function loadMap(path, cuts = []) {
   const { data, info } = await sharp(path)
     .ensureAlpha()
     .resize(RASTER.width, RASTER.height, { kernel: 'nearest', fit: 'fill' })
@@ -150,7 +173,26 @@ async function loadMap(path) {
   if (info.width !== RASTER.width || info.height !== RASTER.height) {
     throw new Error(`unexpected raster ${info.width}x${info.height}`)
   }
+  for (const { from, to } of cuts) erase(labels, from, to)
   return labels
+}
+
+/** Clears the map within half of CUT_WIDTH of the segment from-to. */
+function erase(labels, [x0, y0], [x1, y1]) {
+  const reach = CUT_WIDTH / 2
+  const dx = x1 - x0
+  const dy = y1 - y0
+  const lengthSquared = dx * dx + dy * dy || 1
+  const left = Math.max(0, Math.floor(Math.min(x0, x1) - reach))
+  const right = Math.min(RASTER.width - 1, Math.ceil(Math.max(x0, x1) + reach))
+  const top = Math.max(0, Math.floor(Math.min(y0, y1) - reach))
+  const bottom = Math.min(RASTER.height - 1, Math.ceil(Math.max(y0, y1) + reach))
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / lengthSquared))
+      if (Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy)) <= reach) labels[y * RASTER.width + x] = 0
+    }
+  }
 }
 
 /**
@@ -655,7 +697,7 @@ function clockwise(zones) {
 }
 
 async function build(name, sheet) {
-  const labels = await loadMap(sheet.map)
+  const labels = await loadMap(sheet.map, sheet.cuts)
   const result = {}
   for (const [i, side] of SIDES.entries()) {
     const { zones, specks } = findZones(labels, i + 1)

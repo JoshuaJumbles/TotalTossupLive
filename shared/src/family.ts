@@ -336,6 +336,11 @@ export type HouseIcon = 'nail' | 'spring';
  * segment by segment (`tentacles`). */
 export type MechIcon = 'wrench' | 'tentacles';
 
+/** First Aid's two grid symbols. The humans are bandaging a wounded man,
+ * wrap by wrap (`hand`), while the demons' side of it keeps flying, drop
+ * by drop (`blood`). */
+export type FirstAidIcon = 'hand' | 'blood';
+
 /** One grid cell on a Creation Sheet: some number of copies of one side's
  * symbol, and that count is how many of its own zones that side fills in.
  * One to three on every Sheet. */
@@ -429,7 +434,8 @@ export type SheetStyle =
   | 'cage'
   | 'fireshield'
   | 'house'
-  | 'mech';
+  | 'mech'
+  | 'firstaid';
 
 export interface Sheet {
   id: string;

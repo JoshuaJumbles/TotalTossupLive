@@ -271,6 +271,7 @@ enum CreationArt {
         "fireshield": sheet("fireshield", ["shield", "fire"]),
         "house": sheet("house", ["nail", "spring"]),
         "mech": sheet("mech", ["wrench", "tentacles"]),
+        "firstaid": sheet("firstaid", ["hand", "blood"]),
     ]
 
     private static func sheet(_ style: String, _ icons: [String]) -> CreationSheetArt {
