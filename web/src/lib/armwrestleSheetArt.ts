@@ -15,6 +15,9 @@ import demonHandFill from '../assets/armwrestle/symbols/demonhand-fill.png'
  * a Flashpoint Sheet is that one command and a file like this one. */
 export const ARMWRESTLE_SHEET_ART: FlashpointSheetArt<ArmWrestleIcon> = {
   sceneImage: armWrestleScene,
+  // Stacked in the top left, over the wall behind the king: the one
+  // corner of this scene with nothing drawn in it but background.
+  label: { corner: 'left', lines: 2 },
   symbols: {
     humanhand: { ink: humanHand, fill: humanHandFill },
     demonhand: { ink: demonHand, fill: demonHandFill },

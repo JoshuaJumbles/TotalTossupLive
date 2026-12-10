@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import type { ChannelSnapshot, FlashpointNightState, FlashpointSheetConfig, Side } from '@total-tossup-live/shared'
 import { BAND_HEIGHT, GRID_HEIGHT, SCENE_HEIGHT, SHEET_WIDTH, barMarkKey, lockMarkKey } from '../lib/flashpointLayout'
 import { maskStyle } from '../lib/maskStyle'
+import { ordinalWord } from '../lib/ordinal'
 import { useFitSheetWidth } from '../lib/useFitSheetWidth'
 import { useHandDrawing, type HandStroke } from '../lib/useHandDrawing'
 import { CoinRow } from './CoinRow'
@@ -41,7 +42,19 @@ export interface FlashpointSheetArt<TIcon extends string> {
   /** Each symbol as ink and as its solid shape -- see
    * web/scripts/prep-flashpoint-assets.mjs. */
   symbols: Record<TIcon, { ink: string; fill: string }>
+  /** Where "Night N" goes on the scene, if it has a corner for it.
+   *
+   * Joshua letters it one of two ways depending on the room a scene
+   * leaves: on one line, or stacked on two ("Night" over the number),
+   * which fits a tighter corner. It sits in a top corner and is aligned
+   * to that side, so a right-hand label ends flush with the right edge. */
+  label?: { corner: 'left' | 'right'; lines: 1 | 2 }
 }
+
+/** The label's size and how far it stands in from its corner, in the
+ * Sheet's 409-wide units. A little smaller than the 24 the taller
+ * scenes use: this scene is two-thirds their height. */
+const LABEL = { fontSize: 21, insetX: 9, insetY: 7 }
 
 interface FlashpointNightSheetScreenProps<TIcon extends string> {
   snapshot: ChannelSnapshot
@@ -133,6 +146,25 @@ export function FlashpointNightSheetScreen<TIcon extends string>({ snapshot, art
                 {/* Covering, not containing: the box is the panel's shape
                     to within a pixel, and the art runs to every edge. */}
                 <div className="absolute inset-0 bg-fg" style={{ ...maskStyle(art.sceneImage), WebkitMaskSize: 'cover', maskSize: 'cover' }} />
+                {art.label && (
+                  <p
+                    className="absolute font-display uppercase leading-[0.92] text-fg"
+                    style={{
+                      [art.label.corner]: LABEL.insetX * scale,
+                      top: LABEL.insetY * scale,
+                      textAlign: art.label.corner,
+                      fontSize: LABEL.fontSize * scale,
+                      // A rim of paper around each letter, drawn under
+                      // its ink: the scene runs behind the label, and
+                      // this keeps it readable without boxing it in.
+                      WebkitTextStroke: `${5 * scale}px var(--color-bg)`,
+                      paintOrder: 'stroke fill',
+                    }}
+                  >
+                    Night{art.label.lines === 2 ? <br /> : ' '}
+                    {ordinalWord(snapshot.nightNumber)}
+                  </p>
+                )}
               </div>
               <div style={{ height: BAND_HEIGHT * scale }}>
                 <FlashpointBars
