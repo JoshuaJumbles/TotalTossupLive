@@ -3,6 +3,7 @@ import { teamworkEngine } from './teamwork';
 import { trifectaEngine } from './trifecta';
 import { rockPaperFlipperEngine } from './rockPaperFlipper';
 import { creationEngine } from './creation';
+import { flashpointEngine } from './flashpoint';
 import type { FamilyEngine } from './types';
 
 /**
@@ -23,6 +24,7 @@ const FAMILY_ENGINES: Record<string, FamilyEngine<any, any>> = {
   trifecta: trifectaEngine,
   rpf: rockPaperFlipperEngine,
   creation: creationEngine,
+  flashpoint: flashpointEngine,
 };
 
 export function engineFor(familyId: string): FamilyEngine<any, any> {
