@@ -26,6 +26,7 @@ import { FIRESHIELD_SHEET_ART } from '../lib/fireshieldSheetArt'
 import { HOUSE_SHEET_ART } from '../lib/houseSheetArt'
 import { MECH_SHEET_ART } from '../lib/mechSheetArt'
 import { FIRSTAID_SHEET_ART } from '../lib/firstaidSheetArt'
+import { FAMILYMAGIC_SHEET_ART } from '../lib/familymagicSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -121,6 +122,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'firstaid') {
     return <CreationNightSheetScreen snapshot={snapshot} art={FIRSTAID_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'familymagic') {
+    return <CreationNightSheetScreen snapshot={snapshot} art={FAMILYMAGIC_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {

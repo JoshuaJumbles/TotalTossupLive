@@ -1,4 +1,4 @@
-import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -13,6 +13,7 @@ import { FIRESHIELD_ARRANGEMENT, FIRESHIELD_ZONES } from './families/fireShieldD
 import { HOUSE_ARRANGEMENT, HOUSE_ZONES } from './families/houseData';
 import { MECH_ARRANGEMENT, MECH_ZONES } from './families/mechData';
 import { FIRSTAID_ARRANGEMENT, FIRSTAID_ZONES } from './families/firstAidData';
+import { FAMILYMAGIC_ARRANGEMENT, FAMILYMAGIC_ZONES } from './families/familyMagicData';
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
@@ -929,10 +930,28 @@ function firstAidSheet(): Sheet {
   };
 }
 
+/** Family Magic -- a family of three casts a twelve-part spell, orbs to
+ * bolts to burst to beam, into a mouth of six teeth closing on them. */
+function familyMagicSheet(): Sheet {
+  const config: CreationSheetConfig<FamilyMagicIcon> = {
+    familyId: 'creation',
+    icons: { humans: 'heart', demons: 'teeth' },
+    arrangement: FAMILYMAGIC_ARRANGEMENT,
+    zones: FAMILYMAGIC_ZONES,
+  };
+  return {
+    id: 'familymagic',
+    familyId: 'creation',
+    name: 'Family Magic',
+    style: 'familymagic',
+    config,
+  };
+}
+
 
 /** A playlist, newest first, for the same reason TRIFECTA_SHEETS is: a
  * freshly reset channel should demo whatever is under review. */
-export const CREATION_SHEETS: Sheet[] = [firstAidSheet(), mechSheet(), houseSheet(), fireShieldSheet(), cageSheet()];
+export const CREATION_SHEETS: Sheet[] = [familyMagicSheet(), firstAidSheet(), mechSheet(), houseSheet(), fireShieldSheet(), cageSheet()];
 
 /** A preview channel for the Creation Family, isolated while the Family
  * is built out -- the role every other per-Family preview preset plays.

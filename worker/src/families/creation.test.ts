@@ -197,6 +197,30 @@ describe('First Aid arrangement', () => {
   });
 });
 
+describe('Family Magic arrangement', () => {
+  const familyMagic = sheetConfig('familymagic');
+
+  it("matches Joshua's grid export, row by row", () => {
+    const read = (index: number) => {
+      const pair = familyMagic.arrangement[index];
+      const show = (cell: { side: Side; count: number }) => `${cell.side === 'humans' ? 'heart' : 'teeth'}x${cell.count}`;
+      return `${show(pair.o)} | ${show(pair.x)}`;
+    };
+    expect(read(6)).toBe('heartx1 | teethx1'); // XXO
+    expect(read(4)).toBe('teethx2 | heartx2'); // XOO
+    expect(read(2)).toBe('teethx1 | heartx3'); // OXO
+    expect(read(0)).toBe('heartx1 | teethx2'); // OOO
+    expect(read(7)).toBe('teethx1 | heartx2'); // XXX
+    expect(read(5)).toBe('teethx3 | heartx1'); // XOX
+    expect(read(3)).toBe('teethx2 | heartx2'); // OXX
+    expect(read(1)).toBe('teethx1 | heartx1'); // OOX
+  });
+
+  it('names the hearts as the humans and the teeth as the demons', () => {
+    expect(familyMagic.icons).toEqual({ humans: 'heart', demons: 'teeth' });
+  });
+});
+
 describe('every Creation Sheet', () => {
   for (const sheet of CREATION_PRESET.sheets) {
     const sheetConfig = sheet.config as CreationSheetConfig;

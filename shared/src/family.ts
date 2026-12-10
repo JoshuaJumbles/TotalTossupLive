@@ -341,6 +341,11 @@ export type MechIcon = 'wrench' | 'tentacles';
  * by drop (`blood`). */
 export type FirstAidIcon = 'hand' | 'blood';
 
+/** Family Magic's two grid symbols. A family of three is casting a spell
+ * together, piece by piece (`heart`), into a mouth the demons are
+ * closing on them, tooth by tooth (`teeth`). */
+export type FamilyMagicIcon = 'heart' | 'teeth';
+
 /** One grid cell on a Creation Sheet: some number of copies of one side's
  * symbol, and that count is how many of its own zones that side fills in.
  * One to three on every Sheet. */
@@ -435,7 +440,8 @@ export type SheetStyle =
   | 'fireshield'
   | 'house'
   | 'mech'
-  | 'firstaid';
+  | 'firstaid'
+  | 'familymagic';
 
 export interface Sheet {
   id: string;

@@ -134,6 +134,13 @@ const SHEETS = {
     // edge. All of it lies under ink, so nothing drawn changes.
     cuts: [{ from: [725, 694], to: [765, 694] }],
   },
+  familymagic: {
+    map: asset('familymagic/zones/familymagic-zones.png'),
+    scene: asset('familymagic/familymagic-scene.png'),
+    shapes: asset('familymagic/zones/familymagic-zones.svg'),
+    output: lib('familymagicFillPaths.ts'),
+    exportName: 'FAMILYMAGIC_FILL_ART',
+  },
 }
 
 /**
