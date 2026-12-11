@@ -1,4 +1,4 @@
-import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon } from '@total-tossup-live/shared';
+import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon, EscapeIcon } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -16,6 +16,7 @@ import { FIRSTAID_ARRANGEMENT, FIRSTAID_ZONES } from './families/firstAidData';
 import { FAMILYMAGIC_ARRANGEMENT, FAMILYMAGIC_ZONES } from './families/familyMagicData';
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { ARMWRESTLE_ARRANGEMENT, ARMWRESTLE_BAR_LENGTH, ARMWRESTLE_LOCK_BOXES } from './families/armWrestleData';
+import { ESCAPE_ARRANGEMENT, ESCAPE_BAR_LENGTH, ESCAPE_LOCK_BOXES } from './families/escapeData';
 import { JOUST_ARRANGEMENT, JOUST_BAR_LENGTH, JOUST_LOCK_BOXES } from './families/joustData';
 import {
   TRUCKGUNNER_ARRANGEMENT,
@@ -1040,15 +1041,14 @@ function armWrestleSheet(): Sheet {
   };
 }
 
-/** Joust -- a demon with a mace and a knight with a lance charge each
- * other on rhinos. The demon is on the left of this scene, so the
- * demons' bar is the upper one. */
+/** Joust -- a knight with a lance and a demon with a mace charge each
+ * other on rhinos. The knight is on the left, so the humans' bar is the
+ * upper one. */
 function joustSheet(): Sheet {
   const config: FlashpointSheetConfig<JoustIcon> = {
     familyId: 'flashpoint',
     icons: { humans: 'lance', demons: 'mace' },
     barLength: JOUST_BAR_LENGTH,
-    leftSide: 'demons',
     arrangement: JOUST_ARRANGEMENT,
     lockBoxes: JOUST_LOCK_BOXES,
   };
@@ -1081,8 +1081,29 @@ function truckGunnerSheet(): Sheet {
   };
 }
 
+/** Escape -- a pod with grabbing arms flies out of a giant demon's
+ * closing mouth toward a portal. The humans' bar is the upper one, as on
+ * Joshua's page, though here it is the demon's mouth that fills the left
+ * of the scene. */
+function escapeSheet(): Sheet {
+  const config: FlashpointSheetConfig<EscapeIcon> = {
+    familyId: 'flashpoint',
+    icons: { humans: 'claw', demons: 'tooth' },
+    barLength: ESCAPE_BAR_LENGTH,
+    arrangement: ESCAPE_ARRANGEMENT,
+    lockBoxes: ESCAPE_LOCK_BOXES,
+  };
+  return {
+    id: 'escape',
+    familyId: 'flashpoint',
+    name: 'Escape',
+    style: 'escape',
+    config,
+  };
+}
+
 /** A playlist, newest first, like the other Families'. */
-export const FLASHPOINT_SHEETS: Sheet[] = [truckGunnerSheet(), joustSheet(), armWrestleSheet()];
+export const FLASHPOINT_SHEETS: Sheet[] = [escapeSheet(), truckGunnerSheet(), joustSheet(), armWrestleSheet()];
 
 /** A preview channel for the Flashpoint Family, isolated while the
  * Family is built out -- the role every other per-Family preview preset
