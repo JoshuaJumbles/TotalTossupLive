@@ -71,6 +71,12 @@ enum FlashpointLayout {
     static let cellHeight = gridHeight / 4
     /// How much of a cell, on its inner side, is left clear for the
     /// pair's label.
+    /// A grid symbol's height as a share of its cell's, and the most its
+    /// width may be as a multiple of that height: a symbol that lies
+    /// across, like Truck Gunner's gun, is held to the second and comes
+    /// out shorter, so it still fits inside a lock box's frame.
+    static let cellSymbolHeight: Double = 0.56
+    static let cellSymbolMaxAspect: Double = 1.4
     static let labelRoom = 0.2
     private static let frameInset: Double = 3.5
     static let frameBand: Double = 5

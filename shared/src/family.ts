@@ -421,6 +421,9 @@ export type ArmWrestleIcon = 'humanhand' | 'demonhand';
 /** Joust's two grid symbols: the knight's lance and the demon's mace. */
 export type JoustIcon = 'lance' | 'mace';
 
+/** Truck Gunner's two grid symbols: the truck's gun and the demon's head. */
+export type TruckGunnerIcon = 'gun' | 'demon';
+
 /** One grid cell on a Flashpoint Sheet: a number and the side it belongs
  * to. That side marks that many spaces on its own bar. */
 export interface FlashpointCell {
@@ -525,7 +528,8 @@ export type SheetStyle =
   | 'firstaid'
   | 'familymagic'
   | 'armwrestle'
-  | 'joust';
+  | 'joust'
+  | 'truckgunner';
 
 export interface Sheet {
   id: string;
