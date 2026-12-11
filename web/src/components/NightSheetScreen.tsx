@@ -29,6 +29,7 @@ import { FIRSTAID_SHEET_ART } from '../lib/firstaidSheetArt'
 import { FAMILYMAGIC_SHEET_ART } from '../lib/familymagicSheetArt'
 import { FlashpointNightSheetScreen } from './FlashpointNightSheetScreen'
 import { ARMWRESTLE_SHEET_ART } from '../lib/armwrestleSheetArt'
+import { JOUST_SHEET_ART } from '../lib/joustSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -132,6 +133,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'armwrestle') {
     return <FlashpointNightSheetScreen snapshot={snapshot} art={ARMWRESTLE_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'joust') {
+    return <FlashpointNightSheetScreen snapshot={snapshot} art={JOUST_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {

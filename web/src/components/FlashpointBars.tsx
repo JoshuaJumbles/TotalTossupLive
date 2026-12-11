@@ -24,6 +24,8 @@ function percentRect(rect: Rect) {
 
 interface FlashpointBarsProps {
   barLength: number
+  /** The side on the left of the scene, whose bar is the upper one. */
+  leftSide: Side
   nightState: FlashpointNightState
   /** Each side's symbol, as ink and as its solid shape. */
   symbols: Record<Side, { ink: string; fill: string }>
@@ -45,8 +47,8 @@ interface FlashpointBarsProps {
  * spaces a bar has comes from the Sheet's config -- which makes the
  * length of a Night a number to change, not art to redraw.
  */
-export function FlashpointBars({ barLength, nightState, symbols, markSeed, drawing, registerPath }: FlashpointBarsProps) {
-  const bars = { humans: barGeometry('humans', barLength), demons: barGeometry('demons', barLength) }
+export function FlashpointBars({ barLength, leftSide, nightState, symbols, markSeed, drawing, registerPath }: FlashpointBarsProps) {
+  const bars = { humans: barGeometry('humans', barLength, leftSide), demons: barGeometry('demons', barLength, leftSide) }
   const fontSize = bars.humans.radius * (barLength >= 10 ? 0.86 : 1)
 
   return (

@@ -148,7 +148,7 @@ export function FlashpointNightSheetScreen<TIcon extends string>({ snapshot, art
                 <div className="absolute inset-0 bg-fg" style={{ ...maskStyle(art.sceneImage), WebkitMaskSize: 'cover', maskSize: 'cover' }} />
                 {art.label && (
                   <p
-                    className="absolute font-display uppercase leading-[0.92] text-fg"
+                    className="absolute whitespace-nowrap font-display uppercase leading-[0.92] text-fg"
                     style={{
                       [art.label.corner]: LABEL.insetX * scale,
                       top: LABEL.insetY * scale,
@@ -169,6 +169,7 @@ export function FlashpointNightSheetScreen<TIcon extends string>({ snapshot, art
               <div style={{ height: BAND_HEIGHT * scale }}>
                 <FlashpointBars
                   barLength={config.barLength}
+                  leftSide={config.leftSide ?? 'humans'}
                   nightState={nightState}
                   symbols={symbols}
                   markSeed={markSeed}

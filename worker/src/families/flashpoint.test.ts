@@ -90,6 +90,44 @@ describe('Arm Wrestle', () => {
   });
 });
 
+describe('Joust', () => {
+  const joust = sheetConfig('joust');
+
+  it("matches the grid on Joshua's page, row by row, locks and all", () => {
+    const read = (index: number) => {
+      const pair = joust.arrangement[index];
+      const show = (half: 'o' | 'x') => {
+        const cell = pair[half];
+        const locked = lockBoxIndexFor(joust.lockBoxes, index, half) !== -1;
+        return `${cell.side === 'humans' ? 'lance' : 'mace'} ${cell.value}${locked ? ' locked' : ''}`;
+      };
+      return `${show('o')} | ${show('x')}`;
+    };
+    expect(read(6)).toBe('mace 2 | lance 7 locked'); // XXO
+    expect(read(4)).toBe('mace 2 | lance 5 locked'); // XOO
+    expect(read(2)).toBe('lance 5 locked | mace 2'); // OXO
+    expect(read(0)).toBe('lance 7 locked | mace 2'); // OOO
+    expect(read(7)).toBe('lance 1 | mace 6 locked'); // XXX
+    expect(read(5)).toBe('lance 3 | mace 6 locked'); // XOX
+    expect(read(3)).toBe('mace 6 locked | lance 3'); // OXX
+    expect(read(1)).toBe('mace 6 locked | lance 1'); // OOX
+  });
+
+  it('has four lock boxes, two a side, each around a 12', () => {
+    const boxes = joust.lockBoxes.map((box) => {
+      const cells = box.cells.map((cell) => joust.arrangement[cell.pairIndex][cell.half]);
+      return `${cells[0].side} ${cells.map((cell) => cell.value).join('+')}`;
+    });
+    expect(boxes).toEqual(['humans 7+5', 'demons 6+6', 'humans 5+7', 'demons 6+6']);
+  });
+
+  it('gives the lance to the humans and the mace to the demons, with the demons on the left', () => {
+    expect(joust.icons).toEqual({ humans: 'lance', demons: 'mace' });
+    expect(joust.leftSide).toBe('demons');
+    expect(joust.barLength).toBe(12);
+  });
+});
+
 describe('flashpointEngine', () => {
   it('does not close a round before all 4 flips land', () => {
     const outcome = playRound(start(), HAND_3.slice(0, 3));

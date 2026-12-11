@@ -47,6 +47,9 @@ struct FlashpointSheetConfig: Decodable {
     /// How many spaces each side's bar has. The bar is drawn from this
     /// number rather than baked into the art.
     let barLength: Int
+    /// Which side is on the left of the scene, whose bar is the upper
+    /// one. Left out by a Sheet drawn with the humans there.
+    let leftSide: Side?
     /// Keyed by pair index as a string -- JSON object keys are strings
     /// even where the server's type reads `Record<number, …>`.
     let arrangement: [String: FlashpointPair]
