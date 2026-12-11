@@ -153,7 +153,7 @@ private struct FlashpointScene: View {
                     .clipped()
 
                 if let label = art.label {
-                    NightLabel(nightNumber: nightNumber, lines: label.lines, alignment: label.corner == .left ? .leading : .trailing, scale: scale)
+                    NightLabel(nightNumber: nightNumber, lines: label.lines, alignment: label.corner == .left ? .leading : .trailing, scale: scale * label.size)
                         .padding(.horizontal, 9 * scale)
                         .padding(.top, 7 * scale)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label.corner == .left ? .topLeading : .topTrailing)
@@ -573,6 +573,9 @@ struct FlashpointSheetArt {
         enum Corner { case left, right }
         let corner: Corner
         let lines: Int
+        /// Scales the lettering, for a corner a little too small for it
+        /// at full size.
+        var size: Double = 1
     }
 
     let sceneImage: String
@@ -596,6 +599,10 @@ enum FlashpointArt {
         // On one line in the top left, above the demon's eye; the top
         // right is the portal.
         "escape": sheet("escape", ["claw", "tooth"], label: .init(corner: .left, lines: 1)),
+        // Stacked in the top left, over the tower block and short of the
+        // giant's crown; the top right is demons. A size down, or its
+        // second line sits on the block's roofline.
+        "flood": sheet("flood", ["crown", "knife"], label: .init(corner: .left, lines: 2, size: 0.85)),
         "truckgunner": sheet("truckgunner", ["gun", "demon"], label: .init(corner: .left, lines: 1)),
     ]
 

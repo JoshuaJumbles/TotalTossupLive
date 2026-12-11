@@ -427,6 +427,9 @@ export type TruckGunnerIcon = 'gun' | 'demon';
 /** Escape's two grid symbols: the pod's claw and the demon's tooth. */
 export type EscapeIcon = 'claw' | 'tooth';
 
+/** Flood's two grid symbols: the giant's crown and the demons' knife. */
+export type FloodIcon = 'crown' | 'knife';
+
 /** One grid cell on a Flashpoint Sheet: a number and the side it belongs
  * to. That side marks that many spaces on its own bar. */
 export interface FlashpointCell {
@@ -534,7 +537,8 @@ export type SheetStyle =
   | 'armwrestle'
   | 'joust'
   | 'truckgunner'
-  | 'escape';
+  | 'escape'
+  | 'flood';
 
 export interface Sheet {
   id: string;

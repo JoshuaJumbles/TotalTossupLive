@@ -47,8 +47,11 @@ export interface FlashpointSheetArt<TIcon extends string> {
    * Joshua letters it one of two ways depending on the room a scene
    * leaves: on one line, or stacked on two ("Night" over the number),
    * which fits a tighter corner. It sits in a top corner and is aligned
-   * to that side, so a right-hand label ends flush with the right edge. */
-  label?: { corner: 'left' | 'right'; lines: 1 | 2 }
+   * to that side, so a right-hand label ends flush with the right edge.
+   *
+   * `size` scales the lettering for a corner that is a little too small
+   * for it at full size -- 1 when left out. */
+  label?: { corner: 'left' | 'right'; lines: 1 | 2; size?: number }
 }
 
 /** The label's size and how far it stands in from its corner, in the
@@ -153,7 +156,7 @@ export function FlashpointNightSheetScreen<TIcon extends string>({ snapshot, art
                       [art.label.corner]: LABEL.insetX * scale,
                       top: LABEL.insetY * scale,
                       textAlign: art.label.corner,
-                      fontSize: LABEL.fontSize * scale,
+                      fontSize: LABEL.fontSize * (art.label.size ?? 1) * scale,
                       // A rim of paper around each letter, drawn under
                       // its ink: the scene runs behind the label, and
                       // this keeps it readable without boxing it in.

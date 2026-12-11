@@ -1,4 +1,4 @@
-import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon, EscapeIcon } from '@total-tossup-live/shared';
+import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon, EscapeIcon, FloodIcon } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -17,6 +17,7 @@ import { FAMILYMAGIC_ARRANGEMENT, FAMILYMAGIC_ZONES } from './families/familyMag
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { ARMWRESTLE_ARRANGEMENT, ARMWRESTLE_BAR_LENGTH, ARMWRESTLE_LOCK_BOXES } from './families/armWrestleData';
 import { ESCAPE_ARRANGEMENT, ESCAPE_BAR_LENGTH, ESCAPE_LOCK_BOXES } from './families/escapeData';
+import { FLOOD_ARRANGEMENT, FLOOD_BAR_LENGTH, FLOOD_LOCK_BOXES } from './families/floodData';
 import { JOUST_ARRANGEMENT, JOUST_BAR_LENGTH, JOUST_LOCK_BOXES } from './families/joustData';
 import {
   TRUCKGUNNER_ARRANGEMENT,
@@ -1102,8 +1103,34 @@ function escapeSheet(): Sheet {
   };
 }
 
+/** Flood -- a crowned giant stands in front of a tower block and holds
+ * back a flood of knife-waving demons. The giant is on the left, so the
+ * humans' bar is the upper one. */
+function floodSheet(): Sheet {
+  const config: FlashpointSheetConfig<FloodIcon> = {
+    familyId: 'flashpoint',
+    icons: { humans: 'crown', demons: 'knife' },
+    barLength: FLOOD_BAR_LENGTH,
+    arrangement: FLOOD_ARRANGEMENT,
+    lockBoxes: FLOOD_LOCK_BOXES,
+  };
+  return {
+    id: 'flood',
+    familyId: 'flashpoint',
+    name: 'Flood',
+    style: 'flood',
+    config,
+  };
+}
+
 /** A playlist, newest first, like the other Families'. */
-export const FLASHPOINT_SHEETS: Sheet[] = [escapeSheet(), truckGunnerSheet(), joustSheet(), armWrestleSheet()];
+export const FLASHPOINT_SHEETS: Sheet[] = [
+  floodSheet(),
+  escapeSheet(),
+  truckGunnerSheet(),
+  joustSheet(),
+  armWrestleSheet(),
+];
 
 /** A preview channel for the Flashpoint Family, isolated while the
  * Family is built out -- the role every other per-Family preview preset

@@ -204,6 +204,44 @@ describe('Escape', () => {
   });
 });
 
+describe('Flood', () => {
+  const flood = sheetConfig('flood');
+
+  it("matches the grid on Joshua's page, row by row, locks and all", () => {
+    const read = (index: number) => {
+      const pair = flood.arrangement[index];
+      const show = (half: 'o' | 'x') => {
+        const cell = pair[half];
+        const locked = lockBoxIndexFor(flood.lockBoxes, index, half) !== -1;
+        return `${cell.side === 'humans' ? 'crown' : 'knife'} ${cell.value}${locked ? ' locked' : ''}`;
+      };
+      return `${show('o')} | ${show('x')}`;
+    };
+    expect(read(6)).toBe('crown 7 locked | knife 2'); // XXO
+    expect(read(4)).toBe('crown 5 locked | knife 6 locked'); // XOO
+    expect(read(2)).toBe('crown 3 | knife 6 locked'); // OXO
+    expect(read(0)).toBe('knife 2 | crown 1'); // OOO
+    expect(read(7)).toBe('knife 2 | crown 1'); // XXX
+    expect(read(5)).toBe('crown 5 locked | knife 2'); // XOX
+    expect(read(3)).toBe('crown 7 locked | knife 6 locked'); // OXX
+    expect(read(1)).toBe('crown 3 | knife 6 locked'); // OOX
+  });
+
+  it('has four lock boxes, two a side, each around a 12', () => {
+    const boxes = flood.lockBoxes.map((box) => {
+      const cells = box.cells.map((cell) => flood.arrangement[cell.pairIndex][cell.half]);
+      return `${cells[0].side} ${cells.map((cell) => cell.value).join('+')}`;
+    });
+    expect(boxes).toEqual(['humans 7+5', 'demons 6+6', 'humans 5+7', 'demons 6+6']);
+  });
+
+  it('gives the crown to the humans and the knife to the demons, with the humans on the upper bar', () => {
+    expect(flood.icons).toEqual({ humans: 'crown', demons: 'knife' });
+    expect(flood.leftSide).toBeUndefined();
+    expect(flood.barLength).toBe(12);
+  });
+});
+
 describe('flashpointEngine', () => {
   it('does not close a round before all 4 flips land', () => {
     const outcome = playRound(start(), HAND_3.slice(0, 3));
