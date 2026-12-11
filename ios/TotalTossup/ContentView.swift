@@ -199,6 +199,10 @@ struct ContentView: View {
                         // generated yet falls through to the scoreboard
                         // rather than showing a scene nothing fills in.
                         CreationSheet(snapshot: snapshot, night: night, config: sheet, art: art, fills: fills)
+                    } else if let night = snapshot.flashpointNight,
+                              let sheet = snapshot.flashpointSheet,
+                              let art = FlashpointArt.forStyle(snapshot.sheetStyle) {
+                        FlashpointSheet(snapshot: snapshot, night: night, config: sheet, art: art)
                     }
                     PhaseCard(snapshot: snapshot)
                     scores(snapshot)
