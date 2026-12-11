@@ -121,9 +121,9 @@ describe('Joust', () => {
     expect(boxes).toEqual(['humans 7+5', 'demons 6+6', 'humans 5+7', 'demons 6+6']);
   });
 
-  it('gives the lance to the humans and the mace to the demons, with the demons on the left', () => {
+  it('gives the lance to the humans and the mace to the demons, with the humans on the left', () => {
     expect(joust.icons).toEqual({ humans: 'lance', demons: 'mace' });
-    expect(joust.leftSide).toBe('demons');
+    expect(joust.leftSide).toBeUndefined();
     expect(joust.barLength).toBe(12);
   });
 });
@@ -163,6 +163,44 @@ describe('Truck Gunner', () => {
     expect(truck.icons).toEqual({ humans: 'gun', demons: 'demon' });
     expect(truck.leftSide).toBeUndefined();
     expect(truck.barLength).toBe(12);
+  });
+});
+
+describe('Escape', () => {
+  const escape = sheetConfig('escape');
+
+  it("matches the grid on Joshua's page, row by row, locks and all", () => {
+    const read = (index: number) => {
+      const pair = escape.arrangement[index];
+      const show = (half: 'o' | 'x') => {
+        const cell = pair[half];
+        const locked = lockBoxIndexFor(escape.lockBoxes, index, half) !== -1;
+        return `${cell.side === 'humans' ? 'claw' : 'tooth'} ${cell.value}${locked ? ' locked' : ''}`;
+      };
+      return `${show('o')} | ${show('x')}`;
+    };
+    expect(read(6)).toBe('tooth 6 locked | claw 3'); // XXO
+    expect(read(4)).toBe('tooth 6 locked | claw 1'); // XOO
+    expect(read(2)).toBe('tooth 6 locked | claw 3'); // OXO
+    expect(read(0)).toBe('tooth 6 locked | claw 1'); // OOO
+    expect(read(7)).toBe('tooth 2 | claw 5 locked'); // XXX
+    expect(read(5)).toBe('tooth 2 | claw 7 locked'); // XOX
+    expect(read(3)).toBe('tooth 2 | claw 7 locked'); // OXX
+    expect(read(1)).toBe('tooth 2 | claw 5 locked'); // OOX
+  });
+
+  it('has four lock boxes, two a side, each around a 12', () => {
+    const boxes = escape.lockBoxes.map((box) => {
+      const cells = box.cells.map((cell) => escape.arrangement[cell.pairIndex][cell.half]);
+      return `${cells[0].side} ${cells.map((cell) => cell.value).join('+')}`;
+    });
+    expect(boxes).toEqual(['demons 6+6', 'humans 5+7', 'demons 6+6', 'humans 7+5']);
+  });
+
+  it('gives the claw to the humans and the tooth to the demons, with the humans on the upper bar', () => {
+    expect(escape.icons).toEqual({ humans: 'claw', demons: 'tooth' });
+    expect(escape.leftSide).toBeUndefined();
+    expect(escape.barLength).toBe(12);
   });
 });
 

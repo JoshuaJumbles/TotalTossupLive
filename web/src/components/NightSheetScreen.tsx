@@ -31,6 +31,7 @@ import { FlashpointNightSheetScreen } from './FlashpointNightSheetScreen'
 import { ARMWRESTLE_SHEET_ART } from '../lib/armwrestleSheetArt'
 import { JOUST_SHEET_ART } from '../lib/joustSheetArt'
 import { TRUCKGUNNER_SHEET_ART } from '../lib/truckgunnerSheetArt'
+import { ESCAPE_SHEET_ART } from '../lib/escapeSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -134,6 +135,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'armwrestle') {
     return <FlashpointNightSheetScreen snapshot={snapshot} art={ARMWRESTLE_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'escape') {
+    return <FlashpointNightSheetScreen snapshot={snapshot} art={ESCAPE_SHEET_ART} />
   }
 
   if (snapshot.sheetStyle === 'truckgunner') {

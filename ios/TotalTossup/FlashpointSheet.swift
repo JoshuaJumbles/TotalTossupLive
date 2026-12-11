@@ -589,10 +589,13 @@ enum FlashpointArt {
         // Icon keys from the Sheet's own icon type in shared/src/family.ts.
         // Stacked in the top left, over the wall behind the king.
         "armwrestle": sheet("armwrestle", ["humanhand", "demonhand"], label: .init(corner: .left, lines: 2)),
-        // On one line in the top right, in the open sky above the knight.
-        "joust": sheet("joust", ["lance", "mace"], label: .init(corner: .right, lines: 1)),
+        // On one line in the top left, in the open sky above the knight.
+        "joust": sheet("joust", ["lance", "mace"], label: .init(corner: .left, lines: 1)),
         // On one line in the top left, above the gunner and short of the
         // demon's raised hand.
+        // On one line in the top left, above the demon's eye; the top
+        // right is the portal.
+        "escape": sheet("escape", ["claw", "tooth"], label: .init(corner: .left, lines: 1)),
         "truckgunner": sheet("truckgunner", ["gun", "demon"], label: .init(corner: .left, lines: 1)),
     ]
 

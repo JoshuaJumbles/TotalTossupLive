@@ -424,6 +424,9 @@ export type JoustIcon = 'lance' | 'mace';
 /** Truck Gunner's two grid symbols: the truck's gun and the demon's head. */
 export type TruckGunnerIcon = 'gun' | 'demon';
 
+/** Escape's two grid symbols: the pod's claw and the demon's tooth. */
+export type EscapeIcon = 'claw' | 'tooth';
+
 /** One grid cell on a Flashpoint Sheet: a number and the side it belongs
  * to. That side marks that many spaces on its own bar. */
 export interface FlashpointCell {
@@ -473,8 +476,9 @@ export interface FlashpointSheetConfig<TIcon extends string = string> extends Sh
   /** Which side is on the left of the scene. Its bar is the upper one,
    * counting from the left; the other side's is the lower, counting
    * from the right -- so each bar starts under its own fighter. Left out
-   * means the humans, which is how Arm Wrestle is drawn. Layout rather
-   * than rules, but broadcast so every client lays the bars out alike. */
+   * means the humans, which is how every Sheet so far is drawn (Joust's
+   * first panel had the demon there; its second swapped them). Layout
+   * rather than rules, but broadcast so every client lays the bars out alike. */
   leftSide?: Side;
   arrangement: Record<number, { o: FlashpointCell; x: FlashpointCell }>;
   lockBoxes: FlashpointLockBox[];
@@ -529,7 +533,8 @@ export type SheetStyle =
   | 'familymagic'
   | 'armwrestle'
   | 'joust'
-  | 'truckgunner';
+  | 'truckgunner'
+  | 'escape';
 
 export interface Sheet {
   id: string;
