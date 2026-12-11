@@ -37,10 +37,13 @@ export const GRID_HEIGHT = 195
  * border on down its sides and closes it along the bottom. */
 export const BAND_BORDER = 3
 
-const BAR_ROW_Y: Record<Side, number> = { humans: 24, demons: 62 }
-const BAR_EDGE = 9
-const BAR_SYMBOL: { width: number; height: number } = { width: 21, height: 31 }
-const BAR_SYMBOL_GAP = 5
+/** The upper bar's row and the lower bar's. */
+const BAR_ROW_Y = { upper: 24, lower: 62 }
+const BAR_EDGE = 8
+/** The box a side's symbol is fitted into. Wide enough for a symbol that
+ * lies across, like Joust's lance, to come out as big as an upright one. */
+const BAR_SYMBOL: { width: number; height: number } = { width: 27, height: 31 }
+const BAR_SYMBOL_GAP = 3
 /** The biggest a space is drawn, which is what twelve come to. A longer
  * bar gets smaller spaces rather than a taller band. */
 const BAR_MAX_RADIUS = 15.5
@@ -54,18 +57,21 @@ export interface BarGeometry {
 }
 
 /**
- * One side's bar. The humans' runs left to right from their symbol and
- * the demons' right to left from theirs, as on the page: two bars facing
- * each other, each counting away from its own end.
+ * One side's bar. Two bars face each other, each counting away from its
+ * own end: the upper runs left to right from its side's symbol and the
+ * lower right to left from the other's. The upper one belongs to
+ * whichever side is on the left of the scene (`leftSide`, the humans
+ * unless the Sheet says otherwise), so each bar starts under its own
+ * fighter.
  */
-export function barGeometry(side: Side, barLength: number): BarGeometry {
-  const y = BAR_ROW_Y[side]
+export function barGeometry(side: Side, barLength: number, leftSide: Side = 'humans'): BarGeometry {
+  const fromLeft = side === leftSide
+  const y = fromLeft ? BAR_ROW_Y.upper : BAR_ROW_Y.lower
   const start = BAR_EDGE + BAR_SYMBOL.width + BAR_SYMBOL_GAP
   const pitch = (SHEET_WIDTH - start - BAR_EDGE) / barLength
   // A touch over half the pitch, so neighbours overlap into the chain of
   // rings the page has rather than sitting apart as separate dots.
   const radius = Math.min(BAR_MAX_RADIUS, pitch * 0.53)
-  const fromLeft = side === 'humans'
   const at = (distance: number) => (fromLeft ? distance : SHEET_WIDTH - distance)
 
   return {

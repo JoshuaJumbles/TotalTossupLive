@@ -418,6 +418,9 @@ export interface CreationNightState {
  * burning one, named as Joshua's exports are. */
 export type ArmWrestleIcon = 'humanhand' | 'demonhand';
 
+/** Joust's two grid symbols: the knight's lance and the demon's mace. */
+export type JoustIcon = 'lance' | 'mace';
+
 /** One grid cell on a Flashpoint Sheet: a number and the side it belongs
  * to. That side marks that many spaces on its own bar. */
 export interface FlashpointCell {
@@ -464,6 +467,12 @@ export interface FlashpointSheetConfig<TIcon extends string = string> extends Sh
    * the bar is drawn by the clients, not baked into the art, so its
    * length is the one dial for how long a Night runs. */
   barLength: number;
+  /** Which side is on the left of the scene. Its bar is the upper one,
+   * counting from the left; the other side's is the lower, counting
+   * from the right -- so each bar starts under its own fighter. Left out
+   * means the humans, which is how Arm Wrestle is drawn. Layout rather
+   * than rules, but broadcast so every client lays the bars out alike. */
+  leftSide?: Side;
   arrangement: Record<number, { o: FlashpointCell; x: FlashpointCell }>;
   lockBoxes: FlashpointLockBox[];
 }
@@ -515,7 +524,8 @@ export type SheetStyle =
   | 'mech'
   | 'firstaid'
   | 'familymagic'
-  | 'armwrestle';
+  | 'armwrestle'
+  | 'joust';
 
 export interface Sheet {
   id: string;

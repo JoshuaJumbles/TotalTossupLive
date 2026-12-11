@@ -272,7 +272,7 @@ private struct FlashpointBars: View {
             if let fresh, fresh.unlocked == nil, !fresh.spaces.isEmpty { marking = fresh }
 
             for side in [Side.humans, Side.demons] {
-                let bar = FlashpointLayout.bar(side, length: config.barLength)
+                let bar = FlashpointLayout.bar(side, length: config.barLength, leftSide: config.leftSide ?? .humans)
                 let fontSize = bar.radius * (config.barLength >= 10 ? 0.86 : 1) * s
 
                 for (space, center) in bar.centers.enumerated() {
@@ -577,6 +577,8 @@ enum FlashpointArt {
         // Icon keys from the Sheet's own icon type in shared/src/family.ts.
         // Stacked in the top left, over the wall behind the king.
         "armwrestle": sheet("armwrestle", ["humanhand", "demonhand"], label: .init(corner: .left, lines: 2)),
+        // On one line in the top right, in the open sky above the knight.
+        "joust": sheet("joust", ["lance", "mace"], label: .init(corner: .right, lines: 1)),
     ]
 
     private static func sheet(_ style: String, _ icons: [String], label: FlashpointSheetArt.Label?) -> FlashpointSheetArt {

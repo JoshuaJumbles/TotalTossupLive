@@ -24,9 +24,11 @@ enum FlashpointLayout {
     // MARK: The bar band
 
     static let bandBorder: Double = 3
-    private static let barEdge: Double = 9
-    private static let barSymbol = CGSize(width: 21, height: 31)
-    private static let barSymbolGap: Double = 5
+    private static let barEdge: Double = 8
+    /// The box a side's symbol is fitted into. Wide enough for a symbol
+    /// that lies across, like Joust's lance.
+    private static let barSymbol = CGSize(width: 27, height: 31)
+    private static let barSymbolGap: Double = 3
     /// The biggest a space is drawn, which is what twelve come to. A
     /// longer bar gets smaller spaces rather than a taller band.
     private static let barMaxRadius: Double = 15.5
@@ -39,14 +41,15 @@ enum FlashpointLayout {
         let centers: [CGPoint]
     }
 
-    /// One side's bar. The humans' runs left to right from their symbol
-    /// and the demons' right to left from theirs.
-    static func bar(_ side: Side, length: Int) -> Bar {
-        let y: Double = side == .humans ? 24 : 62
+    /// One side's bar. The upper runs left to right from its side's
+    /// symbol and the lower right to left from the other's; the upper
+    /// one belongs to whichever side is on the left of the scene.
+    static func bar(_ side: Side, length: Int, leftSide: Side = .humans) -> Bar {
+        let fromLeft = side == leftSide
+        let y: Double = fromLeft ? 24 : 62
         let start = barEdge + barSymbol.width + barSymbolGap
         let pitch = (sheetWidth - start - barEdge) / Double(max(1, length))
         let radius = min(barMaxRadius, pitch * 0.53)
-        let fromLeft = side == .humans
         return Bar(
             symbol: CGRect(
                 x: fromLeft ? barEdge : sheetWidth - barEdge - barSymbol.width,
