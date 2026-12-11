@@ -19,6 +19,8 @@ import {
   lockMarkKey,
   lockMarkPath,
   type Rect,
+  CELL_SYMBOL_HEIGHT,
+  CELL_SYMBOL_MAX_ASPECT,
 } from '../lib/flashpointLayout'
 
 function percentRect(rect: Rect) {
@@ -172,12 +174,23 @@ export function FlashpointGrid<TIcon extends string>({
                   {cell.value}
                 </span>
                 <div
-                  className="h-[56%] shrink-0 transition-colors duration-300"
-                  style={{ ...maskStyle(iconSrc[config.icons[cell.side]]), backgroundColor: color, transitionDelay }}
+                  className="shrink-0 transition-colors duration-300"
+                  style={{
+                    ...maskStyle(iconSrc[config.icons[cell.side]]),
+                    height: `${CELL_SYMBOL_HEIGHT * 100}%`,
+                    backgroundColor: color,
+                    transitionDelay,
+                  }}
                 >
                   {/* Never seen: it gives the mask's box the symbol's own
-                      proportions. */}
-                  <img src={iconSrc[config.icons[cell.side]]} alt="" className="h-full w-auto opacity-0" />
+                      proportions, up to the widest a symbol may be. Past
+                      that the mask fits itself inside the box, shorter. */}
+                  <img
+                    src={iconSrc[config.icons[cell.side]]}
+                    alt=""
+                    className="h-full w-auto opacity-0"
+                    style={{ maxWidth: CELL_HEIGHT * CELL_SYMBOL_HEIGHT * CELL_SYMBOL_MAX_ASPECT * scale }}
+                  />
                 </div>
               </div>
             )

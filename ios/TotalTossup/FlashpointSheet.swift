@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /**
  Every Flashpoint Sheet, drawn by one view.
@@ -494,6 +495,7 @@ private struct FlashpointGrid: View {
         // rather than a see-through element, as on the other grids.
         let strength = !possible ? 0.25 : locked ? 0.5 : 1.0
         let labelRoom = size.width / 4 * FlashpointLayout.labelRoom
+        let symbolHeight = size.height / 4 * FlashpointLayout.cellSymbolHeight
 
         HStack(spacing: 3 * s) {
             if let cell = config.cell(pairIndex: pairIndex, half: half) {
@@ -504,7 +506,10 @@ private struct FlashpointGrid: View {
                         .resizable()
                         .renderingMode(.template)
                         .aspectRatio(contentMode: .fit)
-                        .frame(height: size.height / 4 * 0.56)
+                        .frame(
+                            width: symbolHeight * min(symbol.aspect, FlashpointLayout.cellSymbolMaxAspect),
+                            height: symbolHeight
+                        )
                 }
             }
         }
@@ -553,6 +558,13 @@ struct FlashpointSheetArt {
     struct Symbol {
         let ink: String
         let fill: String
+
+        /// Width over height, read off the asset: the grid sizes a
+        /// symbol by its height and needs to know how wide that makes it.
+        var aspect: Double {
+            guard let size = UIImage(named: ink)?.size, size.height > 0 else { return 1 }
+            return size.width / size.height
+        }
     }
 
     /// Where "Night N" goes on the scene: a top corner, on one line or
@@ -579,6 +591,9 @@ enum FlashpointArt {
         "armwrestle": sheet("armwrestle", ["humanhand", "demonhand"], label: .init(corner: .left, lines: 2)),
         // On one line in the top right, in the open sky above the knight.
         "joust": sheet("joust", ["lance", "mace"], label: .init(corner: .right, lines: 1)),
+        // On one line in the top left, above the gunner and short of the
+        // demon's raised hand.
+        "truckgunner": sheet("truckgunner", ["gun", "demon"], label: .init(corner: .left, lines: 1)),
     ]
 
     private static func sheet(_ style: String, _ icons: [String], label: FlashpointSheetArt.Label?) -> FlashpointSheetArt {

@@ -1,4 +1,4 @@
-import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig } from '@total-tossup-live/shared';
+import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -17,6 +17,11 @@ import { FAMILYMAGIC_ARRANGEMENT, FAMILYMAGIC_ZONES } from './families/familyMag
 import { CELL_COUNTS_PER_SIDE, ZONES_PER_SIDE } from './families/creation';
 import { ARMWRESTLE_ARRANGEMENT, ARMWRESTLE_BAR_LENGTH, ARMWRESTLE_LOCK_BOXES } from './families/armWrestleData';
 import { JOUST_ARRANGEMENT, JOUST_BAR_LENGTH, JOUST_LOCK_BOXES } from './families/joustData';
+import {
+  TRUCKGUNNER_ARRANGEMENT,
+  TRUCKGUNNER_BAR_LENGTH,
+  TRUCKGUNNER_LOCK_BOXES,
+} from './families/truckGunnerData';
 import { assertFlashpointSheet } from './families/flashpoint';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
@@ -1056,8 +1061,28 @@ function joustSheet(): Sheet {
   };
 }
 
+/** Truck Gunner -- a gunner on the back of a pickup opens up on a giant
+ * demon. The truck is on the left, so the humans' bar is the upper one,
+ * which is what leaving leftSide out means. */
+function truckGunnerSheet(): Sheet {
+  const config: FlashpointSheetConfig<TruckGunnerIcon> = {
+    familyId: 'flashpoint',
+    icons: { humans: 'gun', demons: 'demon' },
+    barLength: TRUCKGUNNER_BAR_LENGTH,
+    arrangement: TRUCKGUNNER_ARRANGEMENT,
+    lockBoxes: TRUCKGUNNER_LOCK_BOXES,
+  };
+  return {
+    id: 'truckgunner',
+    familyId: 'flashpoint',
+    name: 'Truck Gunner',
+    style: 'truckgunner',
+    config,
+  };
+}
+
 /** A playlist, newest first, like the other Families'. */
-export const FLASHPOINT_SHEETS: Sheet[] = [joustSheet(), armWrestleSheet()];
+export const FLASHPOINT_SHEETS: Sheet[] = [truckGunnerSheet(), joustSheet(), armWrestleSheet()];
 
 /** A preview channel for the Flashpoint Family, isolated while the
  * Family is built out -- the role every other per-Family preview preset

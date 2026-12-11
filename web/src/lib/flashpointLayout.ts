@@ -96,6 +96,13 @@ export const CELL_HEIGHT = GRID_HEIGHT / 4
 /** How much of a cell, on its inner side, is left clear for the pair's
  * label -- the same fifth the Creation grid leaves. */
 export const LABEL_ROOM = 0.2
+/** A grid symbol's height as a share of its cell's, and the most its
+ * width may be as a multiple of that height. An upright symbol is as
+ * tall as the first allows; one that lies across, like Truck Gunner's
+ * gun, is held to the second and comes out shorter, so it and its
+ * number still fit inside a lock box's frame. */
+export const CELL_SYMBOL_HEIGHT = 0.56
+export const CELL_SYMBOL_MAX_ASPECT = 1.4
 
 /** How far a lock box's frame stands off the grid lines around it. */
 const FRAME_INSET = 3.5

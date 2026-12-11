@@ -128,6 +128,44 @@ describe('Joust', () => {
   });
 });
 
+describe('Truck Gunner', () => {
+  const truck = sheetConfig('truckgunner');
+
+  it("matches the grid on Joshua's page, row by row, locks and all", () => {
+    const read = (index: number) => {
+      const pair = truck.arrangement[index];
+      const show = (half: 'o' | 'x') => {
+        const cell = pair[half];
+        const locked = lockBoxIndexFor(truck.lockBoxes, index, half) !== -1;
+        return `${cell.side === 'humans' ? 'gun' : 'demon'} ${cell.value}${locked ? ' locked' : ''}`;
+      };
+      return `${show('o')} | ${show('x')}`;
+    };
+    expect(read(6)).toBe('gun 1 | demon 6 locked'); // XXO
+    expect(read(4)).toBe('gun 3 | demon 6 locked'); // XOO
+    expect(read(2)).toBe('gun 7 locked | demon 2'); // OXO
+    expect(read(0)).toBe('gun 5 locked | demon 2'); // OOO
+    expect(read(7)).toBe('demon 6 locked | gun 3'); // XXX
+    expect(read(5)).toBe('demon 6 locked | gun 1'); // XOX
+    expect(read(3)).toBe('demon 2 | gun 5 locked'); // OXX
+    expect(read(1)).toBe('demon 2 | gun 7 locked'); // OOX
+  });
+
+  it('has four lock boxes, two a side, each around a 12', () => {
+    const boxes = truck.lockBoxes.map((box) => {
+      const cells = box.cells.map((cell) => truck.arrangement[cell.pairIndex][cell.half]);
+      return `${cells[0].side} ${cells.map((cell) => cell.value).join('+')}`;
+    });
+    expect(boxes).toEqual(['demons 6+6', 'demons 6+6', 'humans 7+5', 'humans 5+7']);
+  });
+
+  it('gives the gun to the humans and the demon head to the demons, with the humans on the left', () => {
+    expect(truck.icons).toEqual({ humans: 'gun', demons: 'demon' });
+    expect(truck.leftSide).toBeUndefined();
+    expect(truck.barLength).toBe(12);
+  });
+});
+
 describe('flashpointEngine', () => {
   it('does not close a round before all 4 flips land', () => {
     const outcome = playRound(start(), HAND_3.slice(0, 3));
