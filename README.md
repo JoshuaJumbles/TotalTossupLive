@@ -64,6 +64,31 @@ Durable Object storage persists across `wrangler dev` restarts in
 worker/.wrangler/state`) for a truly clean slate — useful after changing
 anything that affects a channel's persisted shape.
 
+## Balance
+
+```bash
+npm run balance
+```
+
+Prints each side's chance of winning a Night on every Sheet, and how long
+a Night runs, worked out by playing the real engines (`worker/src/balance.ts`
+— exact, not sampled, so a one-point change to a target shows as exactly
+the difference it makes). It exits non-zero if any Sheet favours a side by
+more than `MAX_LEAN_POINTS`, and `npm test` holds every Sheet to the same
+limit, so a new Sheet that leans too far fails before it ships.
+
+It doubles as a design tool: try a change without editing anything.
+
+```bash
+npm run balance -- --sheet trifecta
+npm run balance -- --sheet barricade --set humans.action.target=5
+npm run balance -- --max-lean 3
+```
+
+`--sheet` matches a Sheet's id, style, name or Family; `--set path=value`
+changes one value in the matching Sheets' configs for that run only and
+prints the result under the real figure.
+
 ## Workflow
 
 Trunk-based: `main` stays deployable, feature work happens on branches and
