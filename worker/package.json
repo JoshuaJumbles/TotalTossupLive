@@ -8,7 +8,8 @@
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
-    "probe": "jiti scripts/notify-probe.ts"
+    "probe": "jiti scripts/notify-probe.ts",
+    "balance": "jiti scripts/balance.ts"
   },
   "dependencies": {
     "@total-tossup-live/shared": "*"
