@@ -33,8 +33,8 @@ function flipWinnerForFace(face: CoinFace): Side {
  * tier, lowest first, shuffled within each tier. With no tiers at all the
  * whole shape is one group and the order is simply shuffled; with them, a
  * Sheet can grow its creature outward from the core while still not
- * growing it the same way twice. */
-function fillOrderFor(zones: CreationZone[], shuffle: Shuffle): number[] {
+ * growing it the same way twice. Maze's character marks use it too. */
+export function fillOrderFor(zones: CreationZone[], shuffle: Shuffle): number[] {
   const byTier = new Map<number, number[]>();
   zones.forEach((zone, index) => {
     const tier = zone.tier ?? 0;

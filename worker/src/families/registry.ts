@@ -4,6 +4,7 @@ import { trifectaEngine } from './trifecta';
 import { rockPaperFlipperEngine } from './rockPaperFlipper';
 import { creationEngine } from './creation';
 import { flashpointEngine } from './flashpoint';
+import { mazeEngine } from './maze';
 import type { FamilyEngine } from './types';
 
 /**
@@ -25,6 +26,7 @@ const FAMILY_ENGINES: Record<string, FamilyEngine<any, any>> = {
   rpf: rockPaperFlipperEngine,
   creation: creationEngine,
   flashpoint: flashpointEngine,
+  maze: mazeEngine,
 };
 
 export function engineFor(familyId: string): FamilyEngine<any, any> {
