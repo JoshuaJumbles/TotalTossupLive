@@ -53,7 +53,7 @@ export const SAMPLE_NIGHTS = 20_000;
  * A new Family needs an entry here; agrees() is what catches a key that
  * leaves something out.
  */
-const POSITION_KEYS: Record<string, (state: any) => string> = {
+export const POSITION_KEYS: Record<string, (state: any) => string> = {
   bestof: (s) => `${s.roundPoints.humans},${s.roundPoints.demons}`,
   teamwork: (s) =>
     [s.humans.action, s.humans.defense, s.demons.action, s.demons.defense].map((marks) => marks.length).join(','),
@@ -61,6 +61,7 @@ const POSITION_KEYS: Record<string, (state: any) => string> = {
   rpf: (s) => `${s.damage.humans.join(',')}|${s.damage.demons.join(',')}`,
   creation: (s) => `${s.filled.humans.length},${s.filled.demons.length}`,
   flashpoint: (s) => `${s.marked.humans},${s.marked.demons},${[...s.unlocked].sort().join('+')}`,
+  maze: (s) => `${s.points.humans},${s.points.demons}`,
 };
 
 const FACES: CoinFace[] = ['heads', 'tails'];

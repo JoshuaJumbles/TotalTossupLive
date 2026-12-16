@@ -502,6 +502,55 @@ export interface FlashpointNightState {
   lastRound: { side: Side; unlocked: number | null; spaces: number[] } | null;
 }
 
+/* ---------------------------------------------------------------------
+ * Maze
+ * ------------------------------------------------------------------ */
+
+/**
+ * How one side's points are drawn on a Maze Sheet.
+ *
+ * `maze`: the side walks a path with no forks to its End. The route is
+ * art, not rules -- each client turns points into steps along it -- so
+ * nothing about it is here.
+ *
+ * `marks`: the side crosses the other's characters off, one mark per
+ * point. `zones` has exactly `target` entries, index-aligned with the
+ * Sheet's mark art, and works like Creation's: lower tiers first,
+ * shuffled within a tier.
+ */
+export type MazeProgress = { kind: 'maze' } | { kind: 'marks'; zones: CreationZone[] };
+
+/**
+ * The Maze Family: a race to `target` points, with no grid. Each round is
+ * a best of five worth one to three points (see maze.ts's
+ * resolveMazeRound). Either both sides run the maze, or one runs it and
+ * the other marks its characters off -- which side does which is up to
+ * the Sheet.
+ */
+export interface MazeSheetConfig extends SheetConfig {
+  familyId: 'maze';
+  /** Points either side needs. Per Sheet, because it is however many its
+   * maze takes to finish, and mazes are drawn to fill the page rather
+   * than to a length. One number for both sides, so every Sheet is even. */
+  target: number;
+  progress: Record<Side, MazeProgress>;
+}
+
+export interface MazeNightState {
+  familyId: 'maze';
+  /** Three to six flips a round: up to five, and a bonus. */
+  currentRound: { roundIndex: number; flips: Flip[] };
+  points: Record<Side, number>;
+  /** The order a `marks` side's zones are crossed off in, drawn once when
+   * the Night begins. Its first `points` entries are the ones done.
+   * Empty for a side in the maze. */
+  markOrder: Record<Side, number[]>;
+  /** What the round that just closed did, for the pause to draw: which
+   * side moved, the points it had before, and how many it gained -- never
+   * past the target. Null while a round is in progress. */
+  lastRound: { side: Side; from: number; gained: number } | null;
+}
+
 /** Which screen component renders a Night playing this Sheet. 'simple' is
  * the plain numeric debug view; 'battle' is the unit-grid + coin-row
  * visual; 'barricade', 'cloudfight', 'inferno', 'rooftop', 'rivershark',
@@ -570,7 +619,8 @@ export type NightState =
   | TrifectaNightState
   | RpfNightState
   | CreationNightState
-  | FlashpointNightState;
+  | FlashpointNightState
+  | MazeNightState;
 
 /* ---------------------------------------------------------------------
  * Rock Paper Flipper
