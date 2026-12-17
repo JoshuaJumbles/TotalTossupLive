@@ -33,10 +33,14 @@ enum PenTiming {
     /// However short the pause, the pen is done by this far through it.
     static let doneBy = 0.8
 
-    /// How much of the mark is drawn: `draw` is how long it takes, if
-    /// the pause has room for it.
+    /// How long the pen is moving for: `draw`, if the pause has room.
+    static func duration(phase: TimeInterval, draw: TimeInterval) -> TimeInterval {
+        max(0, min(draw, phase * doneBy - lead))
+    }
+
+    /// How much of the mark is drawn.
     static func progress(elapsed: TimeInterval, phase: TimeInterval, draw: TimeInterval) -> Double {
-        let duration = min(draw, phase * doneBy - lead)
+        let duration = duration(phase: phase, draw: draw)
         guard duration > 0 else { return 1 }
         return min(1, max(0, (elapsed - lead) / duration))
     }

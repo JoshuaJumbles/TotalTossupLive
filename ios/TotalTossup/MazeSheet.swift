@@ -10,9 +10,6 @@ import SwiftUI
  timetable (the web's own). Progress is read from the snapshot's phase
  window rather than started on appear, so a viewer who opens the app
  mid-pause sees the pen where it is.
-
- The hand that follows the pen on the web is not here yet, as on every
- other Sheet in this app.
  */
 struct MazeSheet: View {
     let snapshot: ChannelSnapshot
@@ -49,6 +46,7 @@ struct MazeSheet: View {
             for: fresh?.1 ?? [],
             phase: snapshot.phaseEnd.timeIntervalSince(snapshot.phaseStart)
         )
+        let route = fresh.flatMap { PenRoute($0.1.map { ($0.path, $0.weight) }, liftWeight: MazePen.liftWeight) }
         let bonusSlot = MazeRound.bonusSlot(night.currentRound.flips.compactMap(\.face))
 
         VStack(spacing: 14) {
@@ -59,25 +57,26 @@ struct MazeSheet: View {
                     .renderingMode(.template)
                     .foregroundStyle(Palette.fg)
                 label
+                Rectangle().stroke(Palette.fg, lineWidth: 3)
                 ForEach(settled, id: \.0) { side, strokes in
                     MazeInk(art: art, side: side, strokes: strokes, pen: 1)
                 }
                 if let (side, strokes) = fresh {
                     TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-                        MazeInk(
-                            art: art,
-                            side: side,
-                            strokes: strokes,
-                            pen: MazePen.progress(
-                                elapsed: context.date.timeIntervalSince(snapshot.phaseStart),
-                                duration: penTime
-                            )
+                        let pen = MazePen.progress(
+                            elapsed: context.date.timeIntervalSince(snapshot.phaseStart),
+                            duration: penTime
                         )
+                        ZStack {
+                            MazeInk(art: art, side: side, strokes: strokes, pen: pen)
+                            PenHand(route: route, space: art.viewBox.rect, progress: pen, duration: penTime, side: side)
+                        }
                     }
                 }
             }
-            .overlay(Rectangle().stroke(Palette.fg, lineWidth: 3))
             .aspectRatio(art.viewBox.width / art.viewBox.height, contentMode: .fit)
+            // The hand can hang over the coins.
+            .zIndex(1)
 
             CoinRow(
                 flips: night.currentRound.flips,

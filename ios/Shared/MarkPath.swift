@@ -32,6 +32,8 @@ struct MarkViewBox {
     let minY: Double
     let width: Double
     let height: Double
+
+    var rect: CGRect { CGRect(x: minX, y: minY, width: width, height: height) }
 }
 
 /// One stroke: its path data and its measured length, which drives both

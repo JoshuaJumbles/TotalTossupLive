@@ -25,9 +25,6 @@ import UIKit
  Progress is read from the snapshot's phase window rather than started
  on appear, so a viewer who opens the app mid-pause sees the drawing
  where it is.
-
- The hand that follows the pen on the web is not here yet, as on every
- other Sheet in this app.
  */
 struct FlashpointSheet: View {
     let snapshot: ChannelSnapshot
@@ -58,7 +55,28 @@ struct FlashpointSheet: View {
         )
     }
 
+    /// What the pen draws for the last round, in Sheet units from the top
+    /// of the bars: its bar marks, or the cross-off on the lock it opened.
+    private var route: PenRoute? {
+        guard let lastRound else { return nil }
+        var marks: [[CGPoint]] = []
+        if let box = lastRound.unlocked {
+            guard config.lockBoxes.indices.contains(box),
+                  let geometry = FlashpointLayout.lockBox(cells: config.lockBoxes[box].cells.map { ($0.pairIndex, $0.half) })
+            else { return nil }
+            marks = [FlashpointLayout.lockMark(seed: markSeed, box: box, center: geometry.lockCenter)
+                .map { CGPoint(x: $0.x, y: $0.y + FlashpointLayout.bandHeight) }]
+        } else {
+            let bar = FlashpointLayout.bar(lastRound.side, length: config.barLength, leftSide: config.leftSide ?? .humans)
+            marks = lastRound.spaces.filter(bar.centers.indices.contains).map {
+                FlashpointLayout.barMark(seed: markSeed, side: lastRound.side, space: $0, center: bar.centers[$0], radius: bar.radius)
+            }
+        }
+        return PenRoute(marks.map { (polyline($0, scale: 1), FlashpointLayout.length(of: $0)) }, liftWeight: FlashpointPen.liftWeight)
+    }
+
     var body: some View {
+        let route = route
         VStack(spacing: 0) {
             FlashpointScene(art: art, nightNumber: snapshot.nightNumber)
                 .aspectRatio(FlashpointLayout.sheetWidth / FlashpointLayout.sceneHeight, contentMode: .fit)
@@ -86,6 +104,21 @@ struct FlashpointSheet: View {
                         pen: pen
                     )
                     .aspectRatio(FlashpointLayout.sheetWidth / FlashpointLayout.gridHeight, contentMode: .fit)
+                }
+                .overlay {
+                    PenHand(
+                        route: route,
+                        space: CGRect(
+                            x: 0, y: 0,
+                            width: FlashpointLayout.sheetWidth,
+                            height: FlashpointLayout.bandHeight + FlashpointLayout.gridHeight
+                        ),
+                        progress: pen,
+                        duration: lastRound.map {
+                            FlashpointPen.duration(for: $0, phase: snapshot.phaseEnd.timeIntervalSince(snapshot.phaseStart))
+                        } ?? 0,
+                        side: lastRound?.side ?? .humans
+                    )
                 }
             }
         }

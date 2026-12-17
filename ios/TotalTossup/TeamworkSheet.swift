@@ -53,13 +53,6 @@ struct TeamworkSheet: View {
                         .foregroundStyle(Palette.fg)
                         .frame(width: geo.size.width, height: geo.size.width * sceneHeight / sceneWidth)
 
-                    PenMarksLayer(
-                        width: sceneWidth,
-                        marks: marks,
-                        drawingKey: drawingKey,
-                        snapshot: snapshot,
-                        draw: TeamworkMarks.draw
-                    )
 
                     Text("NIGHT \(snapshot.nightNumber)")
                         .font(.system(size: 24 * scale, design: .rounded).weight(.black))
@@ -71,8 +64,19 @@ struct TeamworkSheet: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.width * sceneHeight / sceneWidth)
                 .overlay(Rectangle().stroke(Palette.fg, lineWidth: 3))
+                .overlay {
+                    PenMarksLayer(
+                        space: CGSize(width: sceneWidth, height: sceneHeight),
+                        marks: marks,
+                        drawingKey: drawingKey,
+                        snapshot: snapshot,
+                        draw: TeamworkMarks.draw
+                    )
+                }
             }
             .aspectRatio(sceneWidth / sceneHeight, contentMode: .fit)
+            // The hand can hang over the grid.
+            .zIndex(1)
 
             SymbolGrid(config: config, art: art, revealed: revealedFaces)
                 .aspectRatio(sceneWidth / gridHeight, contentMode: .fit)

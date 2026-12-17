@@ -66,8 +66,8 @@ struct CreationNightState: Decodable {
 /**
  When each stroke of a round's fill is drawn, as a share of the pause.
 
- The web client draws a round's zones with a hand following the pen, and
- this is that hand's timetable without the hand: strokes take time in
+ A hand follows the pen as it draws (see PenRoute), and this is their
+ timetable: strokes take time in
  proportion to their length, so the pen keeps one speed across zones that
  differ in size several times over, and each lift between strokes is paid
  for out of its own allowance rather than the strokes'.
@@ -107,5 +107,25 @@ struct FillSchedule {
         let span = spans[index]
         guard span.to > span.from else { return progress >= span.to ? 1 : 0 }
         return min(1, max(0, (progress - span.from) / (span.to - span.from)))
+    }
+
+    /// What the pen is doing at one moment.
+    enum Beat {
+        case drawing(stroke: Int, along: Double)
+        /// Off the paper, on its way to stroke `next`.
+        case lifted(next: Int, along: Double)
+    }
+
+    func beat(at progress: Double) -> Beat? {
+        guard let last = spans.indices.last else { return nil }
+        for (index, span) in spans.enumerated() {
+            if progress < span.from {
+                let left = index > 0 ? spans[index - 1].to : 0
+                guard index > 0, span.from > left else { return .drawing(stroke: index, along: 0) }
+                return .lifted(next: index, along: min(1, max(0, (progress - left) / (span.from - left))))
+            }
+            if progress <= span.to { return .drawing(stroke: index, along: drawn(index, at: progress)) }
+        }
+        return .drawing(stroke: last, along: 1)
     }
 }

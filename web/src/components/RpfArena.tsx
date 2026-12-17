@@ -39,6 +39,10 @@ function pickedIndex(bits: (CoinFace | null)[]): number | null {
   return (bits[0] === 'heads' ? 2 : 0) + (bits[1] === 'heads' ? 1 : 0)
 }
 
+/** What lifting the pen is worth, in hundredths of the arena's width:
+ * enough to see it hop, against an arrow about half the ring long. */
+const LIFT_WEIGHT = 6
+
 export type RpfSymbolSrc = Record<`${RpfType}${0 | 1}`, string>
 
 export interface RpfArenaArt {
@@ -123,7 +127,12 @@ export function RpfArena({
 
   /** The blow that just landed, as one drawing sequence: the arrow across
    * the ring, then the wound it caused. One hand draws both, which is why
-   * the arena owns it rather than either renderer. */
+   * the arena owns it rather than either renderer.
+   *
+   * The arrow is drawn in a box 100 units across and a wound in its
+   * fighter's own, about a thousand, so the wound's strokes are weighed at
+   * the size they come out on the ring. Left to their own units they took
+   * nearly the whole pause and the arrow was gone in a blink. */
   const strokes = useMemo<HandStroke[]>(() => {
     if (!drawing || !settled) return []
     const defender: Side = settled.attacker === 'humans' ? 'demons' : 'humans'
@@ -133,7 +142,10 @@ export function RpfArena({
     const markStrokes =
       marks && hit >= 0
         ? markForHit(marks, hit, healthOf(fighter), woundOrders[`${defender}:${settled.defenderIndex}`] ?? [0]).map(
-            (_, i) => ({ key: `mark:${defender}:${settled.defenderIndex}:${i}` }),
+            (stroke, i) => ({
+              key: `mark:${defender}:${settled.defenderIndex}:${i}`,
+              weight: (stroke.length * CHARACTER_FRAC * RING_SCALE * 100) / marks.viewBox.size,
+            }),
           )
         : []
     return [...ARROW_STROKE_KEYS.map((key) => ({ key })), ...markStrokes]
@@ -146,6 +158,7 @@ export function RpfArena({
     containerRef,
     startedAt: phaseStartedAt,
     durationMs: phaseDurationMs,
+    liftWeight: LIFT_WEIGHT,
   })
 
   return (
@@ -164,8 +177,6 @@ export function RpfArena({
       />
 
       <RpfArrows nightState={nightState} config={config} drawing={drawing} registerPath={registerPath} />
-
-      {drawing && settled && <DrawingHand ref={handRef} isRed={settled.attacker === 'demons'} />}
 
       {([leftSide, rightSide] as Side[]).map((side) => {
         const onLeft = side === leftSide
@@ -344,6 +355,10 @@ export function RpfArena({
           )
         })
       })}
+
+      {/* Last, over the fighters: their art has solid white fills, which
+        * would hide the hand while it draws a wound on one. */}
+      {drawing && settled && <DrawingHand ref={handRef} isRed={settled.attacker === 'demons'} />}
     </div>
   )
 }

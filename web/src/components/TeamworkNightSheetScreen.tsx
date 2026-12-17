@@ -76,18 +76,16 @@ export function TeamworkNightSheetScreen<TIcon extends string>({ snapshot, art }
   const phaseDurationMs = snapshot.phaseEndsAt - snapshot.phaseStartedAt
   const revealedFaces = nightState.currentRound.flips.map((flip) => flip.face)
 
-  // The icon this round resolved to, once the pause after it has all 4
-  // flips revealed (night_won's, for the round that ends the Night) -- derived client-side via the same pure
-  // resolveGridCell the worker itself uses (shared/src/symbolGrid.ts),
-  // rather than a new broadcast field, since every input this needs
-  // (the round's own flips, sheetConfig's own arrangement) is already
-  // present in ChannelSnapshot. Drives TeamworkBars' own hand-drawn
+  // The icon this round resolved to, in the pause after it, whichever
+  // pause that is: the round that ends a Night can end the Week with it.
+  // Derived client-side via the same pure resolveGridCell
+  // the worker itself uses (shared/src/symbolGrid.ts), since every input
+  // is already in ChannelSnapshot. Drives TeamworkBars' own hand-drawn
   // reveal for exactly the one mark that just landed; null the rest of
   // the time, including every later render of this same resolved round
   // once startNextRound() has moved on.
   const isRoundResolved =
-    (snapshot.phase === 'round_resolved' || snapshot.phase === 'night_won') &&
-    revealedFaces.length === 4 && revealedFaces.every((face): face is CoinFace => face != null)
+    snapshot.phase !== 'flipping' && revealedFaces.length === 4 && revealedFaces.every((face): face is CoinFace => face != null)
   const justResolvedIcon = isRoundResolved
     ? (() => {
         const { pairIndex, side } = resolveGridCell(revealedFaces as [CoinFace, CoinFace, CoinFace, CoinFace])
