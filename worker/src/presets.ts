@@ -1206,8 +1206,58 @@ function magicSpiralSheet(): Sheet {
   };
 }
 
+/** Prison Escape's paths are 41 steps for the humans and 43 for the demons.
+ * Both come to eleven points, so the race is even; only the length of the
+ * last stretch differs. */
+const PRISON_ESCAPE_TARGET = 11;
+
+/** Prison Escape -- one prisoner is out and runs for the gates by way of
+ * three others still in their cells, while a jailer comes round the outside
+ * to head them off. Both sides run the maze. */
+function prisonEscapeSheet(): Sheet {
+  const config: MazeSheetConfig = {
+    familyId: 'maze',
+    target: PRISON_ESCAPE_TARGET,
+    progress: {
+      humans: { kind: 'maze' },
+      demons: { kind: 'maze' },
+    },
+  };
+  return {
+    id: 'prisonescape',
+    familyId: 'maze',
+    name: 'Prison Escape',
+    style: 'prisonescape',
+    config,
+  };
+}
+
+/** Car Chase's two paths are 44 steps each, eleven points exactly. */
+const CAR_CHASE_TARGET = 11;
+
+/** Car Chase -- a driver and a pack of demons race to someone a demon has
+ * hold of, and the driver runs down eight more on the way. Both sides run
+ * the maze. */
+function carChaseSheet(): Sheet {
+  const config: MazeSheetConfig = {
+    familyId: 'maze',
+    target: CAR_CHASE_TARGET,
+    progress: {
+      humans: { kind: 'maze' },
+      demons: { kind: 'maze' },
+    },
+  };
+  return {
+    id: 'carchase',
+    familyId: 'maze',
+    name: 'Car Chase',
+    style: 'carchase',
+    config,
+  };
+}
+
 /** A playlist, newest first, like the other Families'. */
-export const MAZE_SHEETS: Sheet[] = [magicSpiralSheet(), firestormSheet()];
+export const MAZE_SHEETS: Sheet[] = [carChaseSheet(), prisonEscapeSheet(), magicSpiralSheet(), firestormSheet()];
 
 /** A preview channel for the Maze Family, the same shape as
  * Flashpoint's. */

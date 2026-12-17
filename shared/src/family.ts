@@ -589,7 +589,9 @@ export type SheetStyle =
   | 'escape'
   | 'flood'
   | 'firestorm'
-  | 'magicspiral';
+  | 'magicspiral'
+  | 'prisonescape'
+  | 'carchase';
 
 export interface Sheet {
   id: string;

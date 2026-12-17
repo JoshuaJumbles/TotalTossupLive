@@ -194,6 +194,8 @@ console.log(`wrote ios/Shared/CreationFillArt.swift (${(creationOut.length / 102
 const MAZE_SHEETS = [
   ['firestorm', 'firestormMazeArt.ts'],
   ['magicspiral', 'magicspiralMazeArt.ts'],
+  ['prisonescape', 'prisonescapeMazeArt.ts'],
+  ['carchase', 'carchaseMazeArt.ts'],
 ];
 
 const point = (p) => `CGPoint(x: ${p.x}, y: ${p.y})`;
