@@ -150,3 +150,12 @@ describe('Firestorm', () => {
     expect(markOrder.humans).toEqual([8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 10, 9]);
   });
 });
+
+describe('Magic Spiral', () => {
+  it('has both sides run the maze, for the same eleven points', () => {
+    const config = MAZE_PRESET.sheets.find((sheet) => sheet.id === 'magicspiral')!.config as MazeSheetConfig;
+    expect(config.target).toBe(11);
+    expect(config.progress).toEqual({ humans: { kind: 'maze' }, demons: { kind: 'maze' } });
+    expect(mazeEngine.initNight(config, reversed).markOrder).toEqual({ humans: [], demons: [] });
+  });
+});
