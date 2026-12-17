@@ -22,11 +22,7 @@ const BARRICADE_ICON_SRC: Record<BarricadeIcon, string> = {
  * BarricadeSceneExample (node 221:1080) -- each bar's own array is
  * ordered nearest-to-center (index 0) outward to the uncontestable final
  * cell (last index), matching how the bars actually fill.
- *
- * The mark graphic itself (strikethrough-ink, reused from CrossOutMark)
- * is an explicit placeholder -- Josh's own call: "I will definitely want
- * a different graphic for the eventual 'cross off graphic', but as a
- * reference point for center positions they work fine." */
+ * The marks themselves are drawn by TeamworkBars. */
 const BARRICADE_BAR_LAYOUT: TeamworkBarLayout<BarricadeIcon> = {
   medkit: {
     side: 'humans',

@@ -1,6 +1,6 @@
 import type { Side, TeamworkNightState } from '@total-tossup-live/shared'
-import strikethroughInk from '../assets/cross-out/strikethrough-ink.png'
-import { CrossOutMark } from './CrossOutMark'
+import { hatch } from '../lib/hatch'
+import { PenMarks, type PenMark } from './PenMarks'
 
 /**
  * The generic Teamwork Family bars renderer -- one component for every
@@ -39,75 +39,38 @@ export type TeamworkBarLayout<TIcon extends string> = Record<TIcon, TeamworkIcon
 const SCENE_WIDTH = 409
 const SCENE_HEIGHT = 311
 
-function pct(px: number, of: number): string {
-  return `${(px / of) * 100}%`
-}
+/** How long one mark takes to draw. */
+const MARK_MS = 900
+/** The pen's thickness, in the scene's units. */
+const PEN_WIDTH = 3
 
-function cellPositionStyle(cell: BarCellGeometry) {
-  return {
-    left: pct(cell.leftPx, SCENE_WIDTH),
-    top: pct(cell.topPx, SCENE_HEIGHT),
-    width: pct(cell.sizePx, SCENE_WIDTH),
-    height: pct(cell.sizePx, SCENE_HEIGHT),
-  }
-}
-
-function BarCellMark({ cell, markColor }: { cell: BarCellGeometry; markColor: string }) {
-  return (
-    <div className="absolute" style={cellPositionStyle(cell)}>
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundColor: markColor,
-          WebkitMaskImage: `url(${strikethroughInk})`,
-          maskImage: `url(${strikethroughInk})`,
-          WebkitMaskRepeat: 'no-repeat',
-          maskRepeat: 'no-repeat',
-          WebkitMaskSize: '100% 100%',
-          maskSize: '100% 100%',
-        }}
-      />
-    </div>
-  )
-}
-
-/** The one mark landing right now -- CrossOutMark's own hand-drawn reveal
- * plays once, ending on the exact same settled strikethrough BarCellMark
- * renders directly (same ink asset, same mask-and-tint approach), so
- * there's no visible seam once the animation finishes. CrossOutMark
- * positions its own oversized canvas via negative-percentage insets
- * relative to its immediate parent, so this wrapper just needs to be the
- * cell's own box, same as BarCellMark's -- no extra sizing math. */
-function AnimatedBarCellMark({ cell, side, phaseDurationMs }: { cell: BarCellGeometry; side: Side; phaseDurationMs: number }) {
-  return (
-    <div className="absolute" style={cellPositionStyle(cell)}>
-      <CrossOutMark markColorClass={side === 'demons' ? 'text-demons' : 'text-humans'} phaseDurationMs={phaseDurationMs} />
-    </div>
-  )
+/** A quick scribble over one space of a bar, sized to the space. */
+function cellMark(key: string, cell: BarCellGeometry): string {
+  const center = { x: cell.leftPx + cell.sizePx / 2, y: cell.topPx + cell.sizePx / 2 }
+  return hatch(key, center, cell.sizePx * 0.72, cell.sizePx * 0.5, 4)
 }
 
 interface TeamworkBarsProps<TIcon extends string> {
   nightState: TeamworkNightState<TIcon>
   layout: TeamworkBarLayout<TIcon>
-  /** The icon this round resolved to, if we're in its round_resolved
-   * pause -- see TeamworkNightSheetScreen's own computation (derived
-   * client-side via resolveGridCell, not a new broadcast field). Only
-   * the one mark this drives (always the newest entry of whichever
-   * track it belongs to) plays CrossOutMark's reveal; every other mark,
-   * including this same one on every later render, is the plain settled
-   * BarCellMark. Null outside round_resolved (or before Josh's own
-   * hand-animation pass, for any caller that hasn't wired it up). */
-  justResolvedIcon?: TIcon | null
-  /** round_resolved's own duration -- see CrossOutMark. Only meaningful
-   * alongside justResolvedIcon; ignored otherwise. */
-  phaseDurationMs?: number
+  /** The icon this round resolved to, during the pause after it -- see
+   * TeamworkNightSheetScreen. The mark it made, always the newest of
+   * whichever track it belongs to, is the one a hand draws. */
+  justResolvedIcon: TIcon | null
+  phaseStartedAt: number
+  phaseDurationMs: number
+  /** The same for a whole Night, so its marks hold still, and different
+   * on the next one. */
+  seed: string
 }
 
 export function TeamworkBars<TIcon extends string>({
   nightState,
   layout,
-  justResolvedIcon = null,
-  phaseDurationMs = 0,
+  justResolvedIcon,
+  phaseStartedAt,
+  phaseDurationMs,
+  seed,
 }: TeamworkBarsProps<TIcon>) {
   // Each of the 4 tracks renders independently -- a track's own marks
   // array index is what decides which cell a mark lands on, regardless
@@ -119,28 +82,32 @@ export function TeamworkBars<TIcon extends string>({
     nightState.demons.defense,
   ]
 
+  let drawingKey: string | null = null
+  const marks = tracks.flatMap((track, trackIndex) =>
+    track.flatMap((icon, i): PenMark[] => {
+      const geometry = layout[icon]
+      const cell = geometry.cells[i]
+      // A track can in principle out-run its own drawn cells (e.g. a
+      // pushed-back target higher than the bar's own art anticipated)
+      // -- draw nothing rather than crash.
+      if (!cell) return []
+      const key = `${trackIndex}:${i}`
+      // An icon belongs to exactly one track per Sheet, so the newest
+      // mark of the track ending in it is the one this round made.
+      if (icon === justResolvedIcon && i === track.length - 1) drawingKey = key
+      return [{ key, d: cellMark(`${seed}:teamwork:${key}`, cell), by: geometry.side, width: PEN_WIDTH, round: true }]
+    }),
+  )
+
   return (
-    <div className="pointer-events-none absolute inset-0">
-      {tracks.map((marks, trackIndex) =>
-        marks.map((icon, i) => {
-          const geometry = layout[icon]
-          const cell = geometry.cells[i]
-          // A track can in principle out-run its own drawn cells (e.g. a
-          // pushed-back target higher than the bar's own art anticipated)
-          // -- draw nothing rather than crash.
-          if (!cell) return null
-          const key = `${trackIndex}-${i}`
-          // The newest mark on whichever track just got hit this round
-          // is always its own array's last entry -- no separate "which
-          // track" lookup needed, since an icon belongs to exactly one
-          // track per Sheet (see TeamworkBarLayout's own doc comment).
-          const isJustResolved = justResolvedIcon != null && icon === justResolvedIcon && i === marks.length - 1
-          if (isJustResolved) {
-            return <AnimatedBarCellMark key={key} cell={cell} side={geometry.side} phaseDurationMs={phaseDurationMs} />
-          }
-          return <BarCellMark key={key} cell={cell} markColor={`var(--color-${geometry.side})`} />
-        }),
-      )}
-    </div>
+    <PenMarks
+      width={SCENE_WIDTH}
+      height={SCENE_HEIGHT}
+      marks={marks}
+      drawingKey={drawingKey}
+      phaseStartedAt={phaseStartedAt}
+      phaseDurationMs={phaseDurationMs}
+      drawMs={MARK_MS}
+    />
   )
 }

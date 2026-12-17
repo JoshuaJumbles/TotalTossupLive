@@ -1,23 +1,5 @@
 import SwiftUI
 
-/// Column layout for a side's units, ported from web/src/lib/unitLayout.ts.
-///
-/// Both clients have to agree on this or the two platforms would draw the
-/// same Night differently, so the numbers are copied rather than
-/// re-derived: one column up to 3 units, two up to 9, three beyond, with
-/// uneven remainders going to the outer columns first.
-enum UnitLayout {
-    static let overlap = 0.28
-    static let stagger = 0.5
-
-    static func columnCounts(_ n: Int) -> [Int] {
-        let columns = n <= 3 ? 1 : n <= 9 ? 2 : 3
-        let base = n / columns
-        let remainder = n % columns
-        return (0..<columns).map { base + ($0 < remainder ? 1 : 0) }
-    }
-}
-
 /// One side's figure: Joshua's fill/line pair, each tinted separately.
 ///
 /// Both PNGs are alpha-only silhouettes, so they are drawn as templates
@@ -42,56 +24,15 @@ private struct UnitFigure: View {
     }
 }
 
-/// A crossed-off unit's permanent mark, in the colour of the side that
-/// crossed it -- the physical game's own pen convention.
-private struct CrossOutMark: View {
-    let markColor: Color
-    /// 0...1 while the mark that just landed draws itself, 1 for every
-    /// mark already on the page.
-    let drawn: Double
-
-    var body: some View {
-        Image("strikethrough-ink")
-            .resizable()
-            .renderingMode(.template)
-            .foregroundStyle(markColor)
-            .aspectRatio(1, contentMode: .fit)
-            // A vertical wipe stands in for the authored reveal: the mark
-            // grows downward as it is drawn, the same direction the web's
-            // clip-path runs.
-            .mask(alignment: .top) {
-                GeometryReader { geo in
-                    Rectangle().frame(height: geo.size.height * drawn)
-                }
-            }
-    }
-}
-
 /// One side's units, columned and staggered the way the printed Sheet
-/// arranges them.
+/// arranges them. Crossed-off units are marked over the top.
 struct UnitColumns: View {
     let side: Side
     let total: Int
     let size: CGFloat
-    let crossed: Set<Int>
-    let justCrossed: Int?
-    let drawn: Double
-
-    /// Where each column's run of units begins in the side's own index
-    /// space -- which is what the cross order addresses.
-    private var columnStarts: [Int] {
-        var starts: [Int] = []
-        var running = 0
-        for count in UnitLayout.columnCounts(total) {
-            starts.append(running)
-            running += count
-        }
-        return starts
-    }
 
     var body: some View {
         let counts = UnitLayout.columnCounts(total)
-        let starts = columnStarts
         // Demons mirror, so each side's deepest column sits toward the
         // middle of the Sheet rather than both leaning the same way.
         let order: [Int] = side == .demons ? Array(counts.indices).reversed() : Array(counts.indices)
@@ -99,18 +40,9 @@ struct UnitColumns: View {
         HStack(alignment: .bottom, spacing: 0) {
             ForEach(order, id: \.self) { column in
                 VStack(spacing: -size * UnitLayout.overlap) {
-                    ForEach(0..<counts[column], id: \.self) { row in
-                        let index = starts[column] + row
-                        ZStack {
-                            UnitFigure(side: side)
-                            if crossed.contains(index) {
-                                CrossOutMark(
-                                    markColor: Palette.side(side.other),
-                                    drawn: index == justCrossed ? drawn : 1
-                                )
-                            }
-                        }
-                        .frame(width: size, height: size)
+                    ForEach(0..<counts[column], id: \.self) { _ in
+                        UnitFigure(side: side)
+                            .frame(width: size, height: size)
                     }
                 }
                 .padding(.bottom, CGFloat(column) * UnitLayout.stagger * size)
@@ -129,8 +61,9 @@ struct BattleSheet: View {
     /// Whichever side just lost a round is the one with a fresh mark. The
     /// newest entry in their cross order is the unit it landed on -- the
     /// same derivation the web screen makes, from the same broadcast data.
+    /// The round that ends the Night counts too.
     private var justCrossed: (side: Side, index: Int)? {
-        guard snapshot.phase == .roundResolved else { return nil }
+        guard snapshot.isRoundPause else { return nil }
         let winner: Side? = night.currentRound.flipWins.humans > night.currentRound.flipWins.demons
             ? .humans
             : night.currentRound.flipWins.demons > night.currentRound.flipWins.humans ? .demons : nil
@@ -142,39 +75,45 @@ struct BattleSheet: View {
     }
 
     var body: some View {
-        // A unit crossed this round draws itself across the pause, from
-        // the phase's own timestamps -- nothing is pushed to animate it.
-        TimelineView(.periodic(from: .now, by: 1.0 / 20.0)) { context in
-            let drawn = snapshot.phase == .roundResolved ? snapshot.progress(at: context.date) : 1
+        VStack(spacing: 14) {
+            GeometryReader { geo in
+                let total = sheet.targetRoundPoints
+                let size = unitSize(in: geo.size)
+                let gap = size * 0.4
+                let block = UnitLayout.blockSize(total).width * size
 
-            VStack(spacing: 14) {
-                GeometryReader { geo in
-                    let size = unitSize(in: geo.size)
-                    HStack(alignment: .bottom, spacing: size * 0.4) {
-                        UnitColumns(
-                            side: .humans,
-                            total: sheet.targetRoundPoints,
-                            size: size,
-                            crossed: Set(snapshot.unitCrossOrder.humans.prefix(night.roundPoints.demons)),
-                            justCrossed: justCrossed?.side == .humans ? justCrossed?.index : nil,
-                            drawn: drawn
-                        )
-                        UnitColumns(
-                            side: .demons,
-                            total: sheet.targetRoundPoints,
-                            size: size,
-                            crossed: Set(snapshot.unitCrossOrder.demons.prefix(night.roundPoints.humans)),
-                            justCrossed: justCrossed?.side == .demons ? justCrossed?.index : nil,
-                            drawn: drawn
-                        )
-                    }
-                    .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
+                HStack(alignment: .bottom, spacing: gap) {
+                    UnitColumns(side: .humans, total: total, size: size)
+                    UnitColumns(side: .demons, total: total, size: size)
                 }
-                .frame(height: 260)
-
-                CoinRow(flips: night.currentRound.flips, slots: sheet.roundSize)
+                .overlay {
+                    PenMarksLayer(
+                        width: block * 2 + gap,
+                        marks: marks(.humans, size: size, offsetX: 0) + marks(.demons, size: size, offsetX: block + gap),
+                        drawingKey: justCrossed.map { BattleMarks.key(side: $0.side, unit: $0.index) },
+                        snapshot: snapshot,
+                        draw: BattleMarks.draw
+                    )
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
             }
+            .frame(height: 260)
+
+            CoinRow(flips: night.currentRound.flips, slots: sheet.roundSize)
         }
+    }
+
+    /// One side's crossed-off figures: as many from the front of its
+    /// cross order as the other side has won rounds.
+    private func marks(_ side: Side, size: Double, offsetX: Double) -> [PenMark] {
+        BattleMarks.marks(
+            side: side,
+            total: sheet.targetRoundPoints,
+            size: size,
+            offsetX: offsetX,
+            crossed: snapshot.unitCrossOrder[side].prefix(night.roundPoints[side.other]),
+            seed: snapshot.markSeed
+        )
     }
 
     /// Scales the figures so both lines fit the space they're given,

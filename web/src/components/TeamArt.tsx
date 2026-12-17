@@ -22,7 +22,7 @@ interface TeamArtProps {
  * One side's figure, in each side's own color — Josh's fill/line pair
  * export (HumanBasicFill/Lines, DemonBasicFill/Lines), replacing the old
  * fixed-black human-simple/demon-simple.png. Same mask-and-tint technique
- * already proven for the coin-flip hand and CrossOutMark: both layers are
+ * already proven for the coin-flip hand: both layers are
  * solid silhouettes used purely for their alpha (see maskStyle) — the
  * fill layer over a bg-humans-fill/demons-fill div, the line layer over
  * its own separate bg-humans-line/demons-line div — so line and fill

@@ -4,8 +4,8 @@ import SwiftUI
  Each Trifecta Sheet's art.
 
  Much thinner than the Teamwork equivalent, and for a reason worth
- naming: a Teamwork Sheet needs a geometry table because its marks are a
- stock strikethrough placed at authored cells, so the positions have to
+ naming: a Teamwork Sheet needs a geometry table because its marks are
+ generated over authored cells, so the positions have to
  live somewhere. A Trifecta mark carries its own position in its path
  data -- Joshua draws the nine marks laid out in place over the scene --
  so there is nothing here but the scene, the icons and where the Night

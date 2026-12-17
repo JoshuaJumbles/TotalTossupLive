@@ -24,3 +24,29 @@ export function columnCounts(n: number): number[] {
   const remainder = n % numColumns
   return Array.from({ length: numColumns }, (_, i) => base + (i < remainder ? 1 : 0))
 }
+
+/**
+ * Where each unit's centre is, by unit index, with one side's whole block
+ * as the frame and a unit's own size as the measure. The same arrangement
+ * UnitColumns lays out, worked out as numbers so the marks can be drawn
+ * over it in one layer.
+ */
+export function unitCenters(n: number, mirrored: boolean): { x: number; y: number }[] {
+  const counts = columnCounts(n)
+  const { height } = blockSize(n)
+  return counts.flatMap((count, column) =>
+    Array.from({ length: count }, (_, row) => ({
+      x: (mirrored ? counts.length - 1 - column : column) + 0.5,
+      y: height - column * STAGGER - (count - 1 - row) * (1 - OVERLAP) - 0.5,
+    })),
+  )
+}
+
+/** How big one side's block is, in units. */
+export function blockSize(n: number): { width: number; height: number } {
+  const counts = columnCounts(n)
+  return {
+    width: counts.length,
+    height: Math.max(...counts.map((count, column) => 1 + (count - 1) * (1 - OVERLAP) + column * STAGGER)),
+  }
+}

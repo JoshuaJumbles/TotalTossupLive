@@ -30,7 +30,7 @@ const SHEET_ASPECT = SHEET_WIDTH_REF / (SCENE_HEIGHT_REF + GRID_HEIGHT_REF)
 export interface TeamworkSheetArt<TIcon extends string> {
   /** Line-only art, alpha channel only (Josh's own "just the lines with
    * transparent background" export) -- rendered via the same mask-and-
-   * tint technique as every other line-art asset (TeamArt, CrossOutMark,
+   * tint technique as every other line-art asset (TeamArt,
    * SymbolGrid's own icons), tinted bg-fg so it tracks the live color
    * scheme instead of staying fixed to whatever ink color the original
    * flat PNG happened to bake in. */
@@ -76,8 +76,8 @@ export function TeamworkNightSheetScreen<TIcon extends string>({ snapshot, art }
   const phaseDurationMs = snapshot.phaseEndsAt - snapshot.phaseStartedAt
   const revealedFaces = nightState.currentRound.flips.map((flip) => flip.face)
 
-  // The icon this round resolved to, once round_resolved's own pause has
-  // all 4 flips revealed -- derived client-side via the same pure
+  // The icon this round resolved to, once the pause after it has all 4
+  // flips revealed (night_won's, for the round that ends the Night) -- derived client-side via the same pure
   // resolveGridCell the worker itself uses (shared/src/symbolGrid.ts),
   // rather than a new broadcast field, since every input this needs
   // (the round's own flips, sheetConfig's own arrangement) is already
@@ -86,7 +86,8 @@ export function TeamworkNightSheetScreen<TIcon extends string>({ snapshot, art }
   // the time, including every later render of this same resolved round
   // once startNextRound() has moved on.
   const isRoundResolved =
-    snapshot.phase === 'round_resolved' && revealedFaces.length === 4 && revealedFaces.every((face): face is CoinFace => face != null)
+    (snapshot.phase === 'round_resolved' || snapshot.phase === 'night_won') &&
+    revealedFaces.length === 4 && revealedFaces.every((face): face is CoinFace => face != null)
   const justResolvedIcon = isRoundResolved
     ? (() => {
         const { pairIndex, side } = resolveGridCell(revealedFaces as [CoinFace, CoinFace, CoinFace, CoinFace])
@@ -105,13 +106,15 @@ export function TeamworkNightSheetScreen<TIcon extends string>({ snapshot, art }
         <div ref={sheetAreaRef} className="flex h-full w-full items-center justify-center">
           {width > 0 && (
             <div className="flex flex-col" style={{ width }}>
-              <div className="relative border-[3px] border-fg bg-bg" style={{ height: sceneHeight }}>
+              <div className="relative z-10 border-[3px] border-fg bg-bg" style={{ height: sceneHeight }}>
                 <div className="absolute inset-0 bg-fg" style={maskStyle(art.sceneImage)} />
                 <TeamworkBars
                   nightState={nightState}
                   layout={art.barLayout}
                   justResolvedIcon={justResolvedIcon}
+                  phaseStartedAt={snapshot.phaseStartedAt}
                   phaseDurationMs={phaseDurationMs}
+                  seed={`${snapshot.seasonNumber}:${snapshot.weekNumber}:${snapshot.nightNumber}`}
                 />
                 <p
                   className="absolute font-display uppercase leading-none text-fg"

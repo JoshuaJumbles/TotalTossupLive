@@ -23,7 +23,7 @@ interface TensionBarProps {
  *
  * Stays saturated through round_resolved for free: currentRound is
  * deliberately kept (not reset) through that pause already (see
- * bestof.ts's own comment — the same mechanism CrossOutMark relies on),
+ * bestof.ts's own comment — the same mechanism Battle's marks rely on),
  * so reading currentRound.flipWins naturally holds the decided color until
  * startNextRound() actually clears it.
  */

@@ -2,6 +2,8 @@ import type { BestOfNightState, BestOfSheetConfig, ChannelSnapshot } from '@tota
 import { containerWinner } from '@total-tossup-live/shared'
 import { useUnitIconSize } from '../lib/useUnitIconSize'
 import { ordinalWord } from '../lib/ordinal'
+import { BATTLE_MARK_MS, battleFrame, battleMarkKey, battleMarks } from '../lib/battleMarks'
+import { PenMarks } from './PenMarks'
 import { UnitColumns } from './UnitColumns'
 import { CoinRow } from './CoinRow'
 import { NightSheetFooter } from './NightSheetFooter'
@@ -38,24 +40,31 @@ export function BattleNightSheetScreen({ snapshot }: BattleNightSheetScreenProps
   const nightState = snapshot.nightState as BestOfNightState
   const sheetConfig = snapshot.sheetConfig as BestOfSheetConfig
   const target = sheetConfig.targetRoundPoints
-  const { ref: sheetFrameRef, size: unitSize } = useUnitIconSize(target)
+  const { ref: sheetFrameRef, size: unitSize, gap: unitGap } = useUnitIconSize(target)
 
   // Demons winning K rounds crosses off the first K entries of the humans'
   // pre-shuffled order (and vice versa) — see unitCrossOrder's doc comment
   // in shared/src/snapshot.ts for why this needs no per-round randomness.
-  const crossedHumans = new Set(snapshot.unitCrossOrder.humans.slice(0, nightState.roundPoints.demons))
-  const crossedDemons = new Set(snapshot.unitCrossOrder.demons.slice(0, nightState.roundPoints.humans))
+  const crossedHumans = snapshot.unitCrossOrder.humans.slice(0, nightState.roundPoints.demons)
+  const crossedDemons = snapshot.unitCrossOrder.demons.slice(0, nightState.roundPoints.humans)
 
-  // Which unit (if any) just got crossed off THIS round_resolved pause, for
-  // CrossOutMark. currentRound is kept (not reset) through this pause
-  // specifically so its flipWins still reflects the round that just closed
-  // (see bestof.ts) — containerWinner on it is that round's winner, whose
-  // roundPoints was just incremented by exactly 1, so the newest entry in
-  // the loser's unitCrossOrder slice is the unit that just got marked.
-  const roundWinner = snapshot.phase === 'round_resolved' ? containerWinner(nightState.currentRound.flipWins) : null
+  // Which unit (if any) the round that just closed crossed off, to be
+  // drawn during this pause -- the one that ends the Night included.
+  // currentRound is kept (not reset) through both pauses, so its flipWins
+  // still says who won the round, and the newest entry in the loser's
+  // order is the unit that just got marked.
+  const isRoundPause = snapshot.phase === 'round_resolved' || snapshot.phase === 'night_won'
+  const roundWinner = isRoundPause ? containerWinner(nightState.currentRound.flipWins) : null
   const loserSide = roundWinner === 'humans' ? 'demons' : roundWinner === 'demons' ? 'humans' : null
-  const justCrossedIndex = loserSide ? snapshot.unitCrossOrder[loserSide][nightState.roundPoints[roundWinner!] - 1] : null
+  const justCrossed = loserSide ? (loserSide === 'humans' ? crossedHumans : crossedDemons).at(-1) : undefined
   const phaseDurationMs = snapshot.phaseEndsAt - snapshot.phaseStartedAt
+
+  const seed = `${snapshot.seasonNumber}:${snapshot.weekNumber}:${snapshot.nightNumber}`
+  const frame = battleFrame(target, unitSize, unitGap)
+  const marks = [
+    ...battleMarks('humans', target, unitSize, 0, crossedHumans, seed),
+    ...battleMarks('demons', target, unitSize, frame.demonsX, crossedDemons, seed),
+  ]
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -81,24 +90,21 @@ export function BattleNightSheetScreen({ snapshot }: BattleNightSheetScreenProps
             <p className="font-display text-2xl uppercase text-fg sm:text-3xl">Night {ordinalWord(snapshot.nightNumber)}</p>
           </div>
           <div ref={sheetFrameRef} className="flex min-h-0 w-full flex-[434] items-center justify-center gap-8 sm:gap-16">
-            <UnitColumns
-              side="humans"
-              total={target}
-              size={unitSize}
-              crossedIndices={crossedHumans}
-              markColorClass="text-demons"
-              justCrossedIndex={loserSide === 'humans' ? justCrossedIndex : null}
-              phaseDurationMs={phaseDurationMs}
-            />
-            <UnitColumns
-              side="demons"
-              total={target}
-              size={unitSize}
-              crossedIndices={crossedDemons}
-              markColorClass="text-humans"
-              justCrossedIndex={loserSide === 'demons' ? justCrossedIndex : null}
-              phaseDurationMs={phaseDurationMs}
-            />
+            {unitSize > 0 && (
+              <div className="relative flex shrink-0 items-end justify-between" style={{ width: frame.width, height: frame.height }}>
+                <UnitColumns side="humans" total={target} size={unitSize} />
+                <UnitColumns side="demons" total={target} size={unitSize} />
+                <PenMarks
+                  width={frame.width}
+                  height={frame.height}
+                  marks={marks}
+                  drawingKey={loserSide && justCrossed !== undefined ? battleMarkKey(loserSide, justCrossed) : null}
+                  phaseStartedAt={snapshot.phaseStartedAt}
+                  phaseDurationMs={phaseDurationMs}
+                  drawMs={BATTLE_MARK_MS}
+                />
+              </div>
+            )}
           </div>
         </div>
       </SheetArea>
