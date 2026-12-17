@@ -148,32 +148,16 @@ enum FlashpointLayout {
 
     // MARK: Marks
 
-    /// FNV-1a, as in web/src/lib/markVariant.ts. Keys are ASCII, so
-    /// UTF-8 bytes are the same values the web reads with charCodeAt.
-    private static func hash(_ key: String) -> UInt32 {
-        var h: UInt32 = 0x811c_9dc5
-        for byte in key.utf8 {
-            h ^= UInt32(byte)
-            h = h &* 0x0100_0193
-        }
-        return h
-    }
-
-    /// A number from 0 to 1 that is always the same for the same key.
-    static func jitter(_ key: String) -> Double {
-        Double(hash(key) % 1000) / 999
-    }
-
     /// A quick pen hatch: one stroke zigzagging across a spot, its
     /// passes running up and to the right, as its corner points.
     static func hatch(key: String, center: CGPoint, length: Double, spread: Double, passes: Int) -> [CGPoint] {
-        let angle = (-52 + (jitter("\(key):angle") - 0.5) * 18) * Double.pi / 180
+        let angle = (-52 + (MarkVariant.jitter("\(key):angle") - 0.5) * 18) * Double.pi / 180
         let cosine = cos(angle)
         let sine = sin(angle)
         return (0...passes).map { i in
-            let along = (i % 2 == 0 ? -1.0 : 1.0) * (length / 2) * (0.86 + jitter("\(key):\(i):along") * 0.28)
+            let along = (i % 2 == 0 ? -1.0 : 1.0) * (length / 2) * (0.86 + MarkVariant.jitter("\(key):\(i):along") * 0.28)
             let across = (Double(i) / Double(passes) - 0.5) * spread
-                + (jitter("\(key):\(i):across") - 0.5) * (spread / Double(passes)) * 0.5
+                + (MarkVariant.jitter("\(key):\(i):across") - 0.5) * (spread / Double(passes)) * 0.5
             return CGPoint(x: center.x + along * cosine - across * sine, y: center.y + along * sine + across * cosine)
         }
     }

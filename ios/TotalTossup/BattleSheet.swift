@@ -198,6 +198,8 @@ struct BattleSheet: View {
 struct CoinRow: View {
     let flips: [Flip]
     let slots: Int
+    /// A slot to name below its coin -- Maze's bonus flip.
+    var caption: (slot: Int, text: String)?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -214,7 +216,27 @@ struct CoinRow: View {
                 }
                 .frame(width: 34, height: 34)
                 .opacity(face == nil ? 0.45 : 1)
+                .overlay(alignment: .bottom) {
+                    if let caption, caption.slot == i {
+                        Text(caption.text.uppercased())
+                            .font(.system(size: 10, design: .rounded).weight(.black))
+                            .fixedSize()
+                            .offset(y: 15)
+                    }
+                }
             }
         }
+    }
+}
+
+/// A Night's number in words, as Joshua letters it on a Sheet.
+enum NightName {
+    private static let words = [
+        "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven",
+        "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen",
+    ]
+
+    static func word(_ number: Int) -> String {
+        words.indices.contains(number) ? words[number] : String(number)
     }
 }
