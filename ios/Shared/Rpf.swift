@@ -22,12 +22,14 @@ import Foundation
  */
 
 /// A value per side, the shape the server writes `Record<Side, T>` as.
-struct BySide<Value: Decodable>: Decodable {
+struct BySide<Value> {
     let humans: Value
     let demons: Value
 
     subscript(side: Side) -> Value { side == .humans ? humans : demons }
 }
+
+extension BySide: Decodable where Value: Decodable {}
 
 struct RpfCharacter: Decodable {
     /// Printed around the ring, as on the physical sheet.
@@ -187,6 +189,11 @@ enum MarkVariant {
             h = h &* 0x0100_0193
         }
         return h
+    }
+
+    /// A number from 0 to 1 that is always the same for the same key.
+    static func jitter(_ key: String) -> Double {
+        Double(hash(key) % 1000) / 999
     }
 
     /// A stable ordering of `count` options for `key`: Fisher-Yates

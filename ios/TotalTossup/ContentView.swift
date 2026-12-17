@@ -203,6 +203,9 @@ struct ContentView: View {
                               let sheet = snapshot.flashpointSheet,
                               let art = FlashpointArt.forStyle(snapshot.sheetStyle) {
                         FlashpointSheet(snapshot: snapshot, night: night, config: sheet, art: art)
+                    } else if let night = snapshot.mazeNight,
+                              let art = MazeSheetArt.forStyle(snapshot.sheetStyle) {
+                        MazeSheet(snapshot: snapshot, night: night, art: art)
                     }
                     PhaseCard(snapshot: snapshot)
                     scores(snapshot)

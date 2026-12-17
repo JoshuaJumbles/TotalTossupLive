@@ -179,14 +179,8 @@ private struct NightLabel: View {
     let alignment: HorizontalAlignment
     let scale: Double
 
-    private static let words = [
-        "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven",
-        "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen",
-    ]
-
     private var text: String {
-        let number = Self.words.indices.contains(nightNumber) ? Self.words[nightNumber] : String(nightNumber)
-        return "Night\(lines == 2 ? "\n" : " ")\(number)".uppercased()
+        "Night\(lines == 2 ? "\n" : " ")\(NightName.word(nightNumber))".uppercased()
     }
 
     private var lettering: some View {

@@ -20,8 +20,8 @@ import SwiftUI
 
  ## The subset of SVG this needs
 
- Measured rather than assumed: across all 122 paths in the six Trifecta
- Sheets, the only commands that appear are M, c, s, l, h and Z. So the
+ Measured rather than assumed: across every Family's exported paths,
+ the only commands that appear are M, c, s, l, h, v and Z. So the
  parser below handles exactly those and refuses anything else rather than
  guessing -- a silently mis-parsed curve draws a plausible wrong mark,
  which is the failure mode worth making loud.
@@ -59,8 +59,8 @@ struct DrawnMarkSet {
 /**
  An SVG path's `d` attribute, as a SwiftUI Path.
 
- Deliberately small and deliberately strict. The commands are the six the
- Trifecta exports actually use; anything else returns nil so a future
+ Deliberately small and deliberately strict. The commands are the ones
+ the exports actually use; anything else returns nil so a future
  export that introduces, say, an arc fails visibly at the first mark
  rather than drawing most of one.
 
@@ -133,6 +133,12 @@ enum MarkPathParser {
             case "h":
                 guard let dx = number() else { return nil }
                 current = CGPoint(x: current.x + dx, y: current.y)
+                path.addLine(to: current)
+                lastControl = nil
+
+            case "v":
+                guard let dy = number() else { return nil }
+                current = CGPoint(x: current.x, y: current.y + dy)
                 path.addLine(to: current)
                 lastControl = nil
 
