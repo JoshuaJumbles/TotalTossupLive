@@ -1,4 +1,4 @@
-import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon, EscapeIcon, FloodIcon } from '@total-tossup-live/shared';
+import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, MazeSheetConfig, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon, EscapeIcon, FloodIcon } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -25,6 +25,8 @@ import {
   TRUCKGUNNER_LOCK_BOXES,
 } from './families/truckGunnerData';
 import { assertFlashpointSheet } from './families/flashpoint';
+import { assertMazeSheet } from './families/maze';
+import { FIRESTORM_MARKS, FIRESTORM_TARGET } from './families/firestormData';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
 import { INFERNO_ARRANGEMENT } from './families/infernoData';
@@ -1155,6 +1157,43 @@ export const FLASHPOINT_PRESET: ChannelPreset = {
 // Flashpoint's invariants, checked at module load like Creation's.
 for (const sheet of FLASHPOINT_SHEETS) assertFlashpointSheet(sheet.id, sheet.config as FlashpointSheetConfig);
 
+/* ---------------------------------------------------------------------
+ * Maze
+ * ------------------------------------------------------------------ */
+
+/** Firestorm -- three fires race through a forest towards the
+ * firefighters, who are putting the fires out before they get there. The
+ * demons run the maze and the humans mark the fires off. */
+function firestormSheet(): Sheet {
+  const config: MazeSheetConfig = {
+    familyId: 'maze',
+    target: FIRESTORM_TARGET,
+    progress: {
+      humans: { kind: 'marks', zones: FIRESTORM_MARKS },
+      demons: { kind: 'maze' },
+    },
+  };
+  return {
+    id: 'firestorm',
+    familyId: 'maze',
+    name: 'Firestorm',
+    style: 'firestorm',
+    config,
+  };
+}
+
+/** A playlist, newest first, like the other Families'. */
+export const MAZE_SHEETS: Sheet[] = [firestormSheet()];
+
+/** A preview channel for the Maze Family, the same shape as
+ * Flashpoint's. */
+export const MAZE_PRESET: ChannelPreset = {
+  ...FLASHPOINT_PRESET,
+  sheets: MAZE_SHEETS,
+};
+
+for (const sheet of MAZE_SHEETS) assertMazeSheet(sheet.id, sheet.config as MazeSheetConfig);
+
 // Validated once at module load (effectively "at boot", since this runs on
 // first import) rather than per-DO-instance-construction — these are fixed
 // constants, not something that varies at runtime.
@@ -1172,6 +1211,7 @@ for (const [name, preset] of Object.entries({
   RPF_PRESET,
   CREATION_PRESET,
   FLASHPOINT_PRESET,
+  MAZE_PRESET,
 })) {
   if (!isValidContainerSize(preset.nightsPerWeek) || !isValidContainerSize(preset.weeksPerSeason)) {
     throw new Error(
@@ -1200,6 +1240,7 @@ const PRESETS_BY_CHANNEL: Record<string, ChannelPreset> = {
   rpf: RPF_PRESET,
   creation: CREATION_PRESET,
   flashpoint: FLASHPOINT_PRESET,
+  maze: MAZE_PRESET,
 };
 
 export function presetFor(channelId: string): ChannelPreset {

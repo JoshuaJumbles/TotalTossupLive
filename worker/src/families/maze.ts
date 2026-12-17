@@ -3,6 +3,9 @@ import { resolveMazeRound } from '@total-tossup-live/shared';
 import { fillOrderFor } from './creation';
 import type { FamilyEngine, Shuffle } from './types';
 
+/** How much longer the pause gets for each point after the first. */
+const EXTRA_PAUSE_PER_POINT = 0.5;
+
 function sideForFace(face: CoinFace): Side {
   return face === 'heads' ? 'humans' : 'demons';
 }
@@ -67,8 +70,9 @@ export const mazeEngine: FamilyEngine<MazeNightState, MazeSheetConfig> = {
       roundWinner: side,
       nightWinner: points[side] >= config.target ? side : null,
       // A point is four steps of maze or one mark, drawn one after
-      // another, so the pause grows with them.
-      pauseScale: gained,
+      // another, so the pause grows with them -- by half a pause each,
+      // because a long run through the maze should feel fast.
+      pauseScale: 1 + (gained - 1) * EXTRA_PAUSE_PER_POINT,
     };
   },
 

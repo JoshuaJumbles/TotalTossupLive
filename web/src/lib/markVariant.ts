@@ -33,6 +33,11 @@ export function variantFor(key: string, count: number): number {
   return hash(key) % count
 }
 
+/** A number from 0 to 1 that is always the same for the same key. */
+export function jitter(key: string): number {
+  return variantFor(key, 1000) / 999
+}
+
 /**
  * A stable ordering of `count` options for `key` -- a deterministic
  * shuffle, so a character taking several wounds in a Night draws a
