@@ -1182,8 +1182,32 @@ function firestormSheet(): Sheet {
   };
 }
 
+/** Magic Spiral's two paths are 43 steps each, so ten points of four and a
+ * last one of three. */
+const MAGIC_SPIRAL_TARGET = 11;
+
+/** Magic Spiral -- a wizard and a demon race through one maze, from
+ * opposite corners, to the spellbook in the middle. Both sides run it. */
+function magicSpiralSheet(): Sheet {
+  const config: MazeSheetConfig = {
+    familyId: 'maze',
+    target: MAGIC_SPIRAL_TARGET,
+    progress: {
+      humans: { kind: 'maze' },
+      demons: { kind: 'maze' },
+    },
+  };
+  return {
+    id: 'magicspiral',
+    familyId: 'maze',
+    name: 'Magic Spiral',
+    style: 'magicspiral',
+    config,
+  };
+}
+
 /** A playlist, newest first, like the other Families'. */
-export const MAZE_SHEETS: Sheet[] = [firestormSheet()];
+export const MAZE_SHEETS: Sheet[] = [magicSpiralSheet(), firestormSheet()];
 
 /** A preview channel for the Maze Family, the same shape as
  * Flashpoint's. */

@@ -35,6 +35,7 @@ import { ESCAPE_SHEET_ART } from '../lib/escapeSheetArt'
 import { FLOOD_SHEET_ART } from '../lib/floodSheetArt'
 import { MazeNightSheetScreen } from './MazeNightSheetScreen'
 import { FIRESTORM_SHEET_ART } from '../lib/firestormSheetArt'
+import { MAGICSPIRAL_SHEET_ART } from '../lib/magicspiralSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -158,6 +159,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'firestorm') {
     return <MazeNightSheetScreen snapshot={snapshot} art={FIRESTORM_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'magicspiral') {
+    return <MazeNightSheetScreen snapshot={snapshot} art={MAGICSPIRAL_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {
