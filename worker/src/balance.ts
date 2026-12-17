@@ -62,6 +62,7 @@ export const POSITION_KEYS: Record<string, (state: any) => string> = {
   creation: (s) => `${s.filled.humans.length},${s.filled.demons.length}`,
   flashpoint: (s) => `${s.marked.humans},${s.marked.demons},${[...s.unlocked].sort().join('+')}`,
   maze: (s) => `${s.points.humans},${s.points.demons}`,
+  incantation: (s) => `${s.filled.humans},${s.filled.demons}`,
 };
 
 const FACES: CoinFace[] = ['heads', 'tails'];
