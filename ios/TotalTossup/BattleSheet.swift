@@ -80,7 +80,8 @@ struct BattleSheet: View {
                 let total = sheet.targetRoundPoints
                 let size = unitSize(in: geo.size)
                 let gap = size * 0.4
-                let block = UnitLayout.blockSize(total).width * size
+                let block = UnitLayout.blockSize(total)
+                let demonsX = block.width * size + gap
 
                 HStack(alignment: .bottom, spacing: gap) {
                     UnitColumns(side: .humans, total: total, size: size)
@@ -88,16 +89,19 @@ struct BattleSheet: View {
                 }
                 .overlay {
                     PenMarksLayer(
-                        width: block * 2 + gap,
-                        marks: marks(.humans, size: size, offsetX: 0) + marks(.demons, size: size, offsetX: block + gap),
+                        space: CGSize(width: demonsX + block.width * size, height: block.height * size),
+                        marks: marks(.humans, size: size, offsetX: 0) + marks(.demons, size: size, offsetX: demonsX),
                         drawingKey: justCrossed.map { BattleMarks.key(side: $0.side, unit: $0.index) },
                         snapshot: snapshot,
-                        draw: BattleMarks.draw
+                        draw: BattleMarks.draw,
+                        sheetWidth: geo.size.width
                     )
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
             }
             .frame(height: 260)
+            // The hand can hang over the coins.
+            .zIndex(1)
 
             CoinRow(flips: night.currentRound.flips, slots: sheet.roundSize)
         }

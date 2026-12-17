@@ -18,10 +18,8 @@ import SwiftUI
  the spiked reversals are the line style and rounding them off would
  flatten exactly what makes them not read as pipes.
 
- The one mark landing now is revealed along its own length. The hand that
- follows the pen on the web is deliberately not here yet: it is a
- scene-level layer at a constant scene-relative size, which is its own
- piece of work rather than a detail of this one.
+ The marks a round landed are drawn one after another by one hand during
+ the pause that follows, to `FillSchedule`'s timetable -- the web's own.
 
  ## Whose colour a mark is
 
@@ -42,7 +40,27 @@ struct TrifectaSheet: View {
     let art: TrifectaSheetArt
     let marks: DrawnMarkSet
 
+    /// What lifting the pen is worth, in the units the marks are drawn
+    /// in. The web's default, in useHandDrawing.ts.
+    fileprivate static let liftWeight: Double = 140
+
+    /// What the last round hit, during the pause it is drawn in. Not
+    /// during flipping, where it has already been cleared anyway.
+    private var lastRound: TrifectaNightState.LastRound? {
+        guard snapshot.phase != .flipping, let round = night.lastRound, !round.targets.isEmpty else { return nil }
+        return round
+    }
+
+    private var route: PenRoute? {
+        guard let lastRound else { return nil }
+        let strokes = lastRound.targets.flatMap { marks.strokes(for: lastRound.side, target: $0) ?? [] }
+        return PenRoute(strokes.compactMap { stroke in
+            MarkPathParser.cachedPath(from: stroke.d).map { ($0, stroke.length) }
+        }, liftWeight: Self.liftWeight)
+    }
+
     var body: some View {
+        let route = route
         VStack(spacing: 0) {
             GeometryReader { geo in
                 let scale = geo.size.width / sceneWidth
@@ -52,11 +70,9 @@ struct TrifectaSheet: View {
                         .renderingMode(.template)
                         .foregroundStyle(Palette.fg)
 
-                    TrifectaMarks(
-                        night: night,
-                        marks: marks,
-                        phaseDuration: snapshot.phaseEnd.timeIntervalSince(snapshot.phaseStart)
-                    )
+                    timeline { progress in
+                        TrifectaMarks(night: night, marks: marks, fresh: lastRound, progress: progress)
+                    }
 
                     Text("NIGHT \(snapshot.nightNumber)")
                         .font(.system(size: 24 * scale, design: .rounded).weight(.black))
@@ -65,8 +81,21 @@ struct TrifectaSheet: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
                 .overlay(Rectangle().stroke(Palette.fg, lineWidth: 3))
+                .overlay {
+                    timeline { progress in
+                        PenHand(
+                            route: route,
+                            space: marks.viewBox.rect,
+                            progress: progress,
+                            duration: snapshot.phaseEnd.timeIntervalSince(snapshot.phaseStart),
+                            side: lastRound?.side.other ?? .humans
+                        )
+                    }
+                }
             }
             .aspectRatio(sceneWidth / sceneHeight, contentMode: .fit)
+            // The hand can hang over the grid.
+            .zIndex(1)
 
             TrifectaGrid(
                 config: config,
@@ -77,6 +106,14 @@ struct TrifectaSheet: View {
             .aspectRatio(sceneWidth / gridHeight, contentMode: .fit)
         }
     }
+
+    /// Redraws `content` with how far through the pause we are, while
+    /// there is something being drawn; 1 the rest of the time.
+    private func timeline<Content: View>(@ViewBuilder _ content: @escaping (Double) -> Content) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: lastRound == nil)) { context in
+            content(lastRound == nil ? 1 : snapshot.progress(at: context.date))
+        }
+    }
 }
 
 /// Whoever crossed a target off is the other side -- see the type comment.
@@ -84,104 +121,63 @@ private func markColour(for side: Side) -> Color {
     Palette.side(side == .humans ? .demons : .humans)
 }
 
+/// Every destroyed target's mark, in one canvas.
 private struct TrifectaMarks: View {
     let night: TrifectaNightState
     let marks: DrawnMarkSet
-    let phaseDuration: TimeInterval
+    /// The round being drawn right now, if there is one.
+    let fresh: TrifectaNightState.LastRound?
+    /// How far through the pause we are.
+    let progress: Double
+
+    /// A canvas clips at its edge, and a mark near one can spill over.
+    private let spill: Double = 24
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                ForEach([Side.humans, Side.demons], id: \.self) { side in
-                    ForEach(night.destroyed(side), id: \.self) { target in
-                        MarkView(
-                            strokes: marks.strokes(for: side, target: target) ?? [],
-                            viewBox: marks.viewBox,
-                            strokeWidth: marks.strokeWidth,
-                            colour: markColour(for: side),
-                            size: geo.size,
-                            // Only the marks this round just landed draw
-                            // themselves; everything else is settled ink.
-                            isDrawing: night.lastRound?.side == side
-                                && night.lastRound?.targets.contains(target) == true,
-                            phaseDuration: phaseDuration
-                        )
+        Canvas { context, size in
+            // The scene is stretched to the export's box rather than
+            // fitted inside it, so the marks line up with the art exactly
+            // instead of being letterboxed against it. An export's own box
+            // is not always the scene rect -- Ambush's is wider -- which
+            // is why the extractor records it per Sheet.
+            let sx = (size.width - spill * 2) / marks.viewBox.width
+            let sy = (size.height - spill * 2) / marks.viewBox.height
+            let transform = CGAffineTransform(translationX: spill, y: spill)
+                .scaledBy(x: sx, y: sy)
+                .translatedBy(x: -marks.viewBox.minX, y: -marks.viewBox.minY)
+            // Miter, not round: the sharp reversals are what give these
+            // strokes their spiked ends. Rounding them off is the one
+            // change that would make them read as uniform pipes.
+            let style = StrokeStyle(lineWidth: marks.strokeWidth * min(sx, sy), lineCap: .butt, lineJoin: .miter, miterLimit: 10)
+
+            // The round's strokes in the order they are drawn, as
+            // (target, stroke), timed by length so the pen keeps one speed
+            // across marks that differ in size by more than twenty times.
+            let sequence = (fresh?.targets ?? []).flatMap { target in
+                (marks.strokes(for: fresh!.side, target: target) ?? []).indices.map { (target, $0) }
+            }
+            let schedule = FillSchedule(
+                lengths: sequence.map { marks.strokes(for: fresh!.side, target: $0.0)![$0.1].length },
+                liftWeight: TrifectaSheet.liftWeight
+            )
+
+            for side in [Side.humans, .demons] {
+                for target in night.destroyed(side) {
+                    for (index, stroke) in (marks.strokes(for: side, target: target) ?? []).enumerated() {
+                        guard let path = MarkPathParser.cachedPath(from: stroke.d) else { continue }
+                        var drawn = 1.0
+                        if fresh?.side == side, let place = sequence.firstIndex(where: { $0 == (target, index) }) {
+                            drawn = schedule.drawn(place, at: progress)
+                        }
+                        guard drawn > 0 else { continue }
+                        let visible = drawn >= 1 ? path : path.trimmedPath(from: 0, to: drawn)
+                        context.stroke(visible.applying(transform), with: .color(markColour(for: side)), style: style)
                     }
                 }
             }
         }
-    }
-}
-
-/// One target's mark: its strokes, in order.
-private struct MarkView: View {
-    let strokes: [MarkStroke]
-    let viewBox: MarkViewBox
-    let strokeWidth: Double
-    let colour: Color
-    let size: CGSize
-    let isDrawing: Bool
-    let phaseDuration: TimeInterval
-
-    @State private var progress: Double = 0
-
-    var body: some View {
-        // The scene is stretched to the export's box rather than fitted
-        // inside it, so the marks line up with the art exactly instead of
-        // being letterboxed against it. An export's own box is not always
-        // the scene rect -- Ambush's is wider -- which is why the
-        // extractor records it per Sheet.
-        let sx = size.width / viewBox.width
-        let sy = size.height / viewBox.height
-
-        ZStack(alignment: .topLeading) {
-            ForEach(Array(strokes.enumerated()), id: \.offset) { index, stroke in
-                if let path = MarkPathParser.path(from: stroke.d) {
-                    path
-                        .trimmedPath(from: 0, to: isDrawing ? drawn(index) : 1)
-                        .transform(
-                            CGAffineTransform(scaleX: sx, y: sy)
-                                .translatedBy(x: -viewBox.minX, y: -viewBox.minY)
-                        )
-                        .stroke(
-                            colour,
-                            style: StrokeStyle(
-                                lineWidth: strokeWidth * min(sx, sy),
-                                lineCap: .butt,
-                                // Miter, not round: the sharp reversals
-                                // are what give these strokes their
-                                // spiked ends. Rounding them off is the
-                                // one change that would make them read as
-                                // uniform pipes.
-                                lineJoin: .miter,
-                                miterLimit: 10
-                            )
-                        )
-                }
-            }
-        }
-        .onAppear {
-            guard isDrawing, phaseDuration > 0 else {
-                progress = 1
-                return
-            }
-            withAnimation(.linear(duration: min(phaseDuration, 1.2))) { progress = 1 }
-        }
-    }
-
-    /// How much of stroke `index` is drawn, given overall progress.
-    ///
-    /// Weighted by each stroke's own measured length so the pen keeps one
-    /// speed across strokes that differ in size by more than twenty times
-    /// -- a plain per-stroke share would race through the long ones and
-    /// crawl on the short.
-    private func drawn(_ index: Int) -> Double {
-        let lengths = strokes.map(\.length)
-        let total = lengths.reduce(0, +)
-        guard total > 0 else { return progress }
-        let before = lengths.prefix(index).reduce(0, +) / total
-        let share = lengths[index] / total
-        return min(1, max(0, (progress - before) / share))
+        .padding(-spill)
+        .allowsHitTesting(false)
     }
 }
 

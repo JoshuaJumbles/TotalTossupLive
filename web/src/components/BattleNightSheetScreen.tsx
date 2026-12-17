@@ -50,10 +50,11 @@ export function BattleNightSheetScreen({ snapshot }: BattleNightSheetScreenProps
 
   // Which unit (if any) the round that just closed crossed off, to be
   // drawn during this pause -- the one that ends the Night included.
-  // currentRound is kept (not reset) through both pauses, so its flipWins
+  // currentRound is kept (not reset) through every such pause, a Week won
+  // included (a Season won has its own screen), so its flipWins
   // still says who won the round, and the newest entry in the loser's
   // order is the unit that just got marked.
-  const isRoundPause = snapshot.phase === 'round_resolved' || snapshot.phase === 'night_won'
+  const isRoundPause = snapshot.phase !== 'flipping'
   const roundWinner = isRoundPause ? containerWinner(nightState.currentRound.flipWins) : null
   const loserSide = roundWinner === 'humans' ? 'demons' : roundWinner === 'demons' ? 'humans' : null
   const justCrossed = loserSide ? (loserSide === 'humans' ? crossedHumans : crossedDemons).at(-1) : undefined

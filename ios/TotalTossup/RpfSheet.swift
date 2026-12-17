@@ -29,8 +29,7 @@ import SwiftUI
  other piece of timing in the app -- a viewer who reconnects mid-pause
  picks the drawing up where it actually is rather than restarting it.
 
- The hand that follows the pen on the web is still to come, here as on
- the Trifecta Sheets.
+ One hand draws the whole pass, over everything else on the ring.
  */
 struct RpfSheet: View {
     let snapshot: ChannelSnapshot
@@ -50,38 +49,36 @@ struct RpfSheet: View {
     }
 
     var body: some View {
-        // The timeline only runs while there is something to draw. A
-        // settled ring is a still image and should cost like one.
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !drawing)) { context in
-            VStack(spacing: 4) {
-                Text("NIGHT \(snapshot.nightNumber)")
-                    .font(.system(.title3, design: .rounded).weight(.black))
-                // The printed sheet carries this as its own subtitle, and
-                // it genuinely changes how a Night plays.
-                Text("PRINCELINGS ARE \(config.royaltyStrength.uppercased())")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Palette.fg.opacity(0.7))
+        VStack(spacing: 4) {
+            Text("NIGHT \(snapshot.nightNumber)")
+                .font(.system(.title3, design: .rounded).weight(.black))
+            // The printed sheet carries this as its own subtitle, and
+            // it genuinely changes how a Night plays.
+            Text("PRINCELINGS ARE \(config.royaltyStrength.uppercased())")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Palette.fg.opacity(0.7))
 
-                GeometryReader { geo in
-                    RpfArena(
-                        night: night,
-                        config: config,
-                        size: min(geo.size.width, geo.size.height),
-                        drawing: drawing,
-                        progress: drawing ? snapshot.progress(at: context.date) : 1,
-                        // Stable for a Night and different on the next,
-                        // so wound drawings vary run to run without ever
-                        // disagreeing between viewers. The same key the
-                        // web client builds.
-                        variantSeed: "\(snapshot.seasonNumber):\(snapshot.weekNumber):\(snapshot.nightNumber):\(snapshot.sheetId)"
-                    )
-                    .frame(width: geo.size.width, height: geo.size.height)
-                }
-                .aspectRatio(1, contentMode: .fit)
-
-                CoinRow(flips: night.currentRound.flips, slots: coinSlots)
-                    .padding(.top, 6)
+            GeometryReader { geo in
+                RpfArena(
+                    snapshot: snapshot,
+                    night: night,
+                    config: config,
+                    size: min(geo.size.width, geo.size.height),
+                    drawing: drawing,
+                    // Stable for a Night and different on the next,
+                    // so wound drawings vary run to run without ever
+                    // disagreeing between viewers. The same key the
+                    // web client builds.
+                    variantSeed: "\(snapshot.markSeed):\(snapshot.sheetId)"
+                )
+                .frame(width: geo.size.width, height: geo.size.height)
             }
+            .aspectRatio(1, contentMode: .fit)
+            // The hand can hang over the coins.
+            .zIndex(1)
+
+            CoinRow(flips: night.currentRound.flips, slots: coinSlots)
+                .padding(.top, 6)
         }
     }
 }
@@ -99,29 +96,30 @@ private struct Arrow {
     let barbLength: Double
 }
 
-/// How much of each stroke in a sequence is drawn at a given progress,
-/// weighted by length so the pen keeps one speed throughout.
-private struct StrokeSequence {
-    let weights: [Double]
+/// The blow that just landed: every stroke in the order it is drawn, in
+/// the arena's own points. Both the ink and the hand are timed by it.
+private struct Blow {
+    /// What lifting the pen is worth, as a share of the arena's width:
+    /// enough to see it hop, against a shaft about half the ring long.
+    private static let lift = 0.06
 
-    func drawn(_ index: Int, at progress: Double) -> Double {
-        let total = weights.reduce(0, +)
-        guard total > 0, index < weights.count else { return 1 }
-        let before = weights.prefix(index).reduce(0, +) / total
-        let share = weights[index] / total
-        guard share > 0 else { return progress >= before ? 1 : 0 }
-        return min(1, max(0, (progress - before) / share))
+    let schedule: FillSchedule
+    let route: PenRoute?
+
+    init(strokes: [(path: Path, weight: Double)], size: Double) {
+        schedule = FillSchedule(lengths: strokes.map(\.weight), liftWeight: Self.lift * size)
+        route = PenRoute(strokes, liftWeight: Self.lift * size)
     }
 }
 
 // MARK: - The ring
 
 private struct RpfArena: View {
+    let snapshot: ChannelSnapshot
     let night: RpfNightState
     let config: RpfSheetConfig
     let size: Double
     let drawing: Bool
-    let progress: Double
     let variantSeed: String
 
     private var leftSide: Side { config.leftSide }
@@ -130,28 +128,41 @@ private struct RpfArena: View {
 
     var body: some View {
         let arrows = allArrows()
-        let sequence = freshSequence(arrows: arrows)
+        let blow = freshBlow(arrows: arrows)
 
-        ZStack {
-            Image("rpf-ring")
-                .resizable()
-                .frame(
-                    width: RpfRing.span(RpfRing.ringImageFrac, in: size),
-                    height: RpfRing.span(RpfRing.ringImageFrac, in: size)
-                )
-                .position(x: size / 2, y: size / 2)
+        // The timeline only runs while there is something to draw. A
+        // settled ring is a still image and should cost like one.
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !drawing)) { context in
+            let progress = drawing ? snapshot.progress(at: context.date) : 1
+            ZStack {
+                Image("rpf-ring")
+                    .resizable()
+                    .frame(
+                        width: RpfRing.span(RpfRing.ringImageFrac, in: size),
+                        height: RpfRing.span(RpfRing.ringImageFrac, in: size)
+                    )
+                    .position(x: size / 2, y: size / 2)
 
-            ForEach(Array(arrows.enumerated()), id: \.offset) { _, arrow in
-                arrowView(arrow, sequence: sequence)
-            }
-
-            ForEach([leftSide, rightSide], id: \.self) { side in
-                ForEach(0..<config.lineup[side].count, id: \.self) { index in
-                    fighter(side: side, index: index, sequence: sequence)
+                ForEach(Array(arrows.enumerated()), id: \.offset) { _, arrow in
+                    arrowView(arrow, blow: blow, progress: progress)
                 }
+
+                ForEach([leftSide, rightSide], id: \.self) { side in
+                    ForEach(0..<config.lineup[side].count, id: \.self) { index in
+                        fighter(side: side, index: index, blow: blow, progress: progress)
+                    }
+                }
+
+                PenHand(
+                    route: blow?.route,
+                    space: CGRect(x: 0, y: 0, width: size, height: size),
+                    progress: progress,
+                    duration: snapshot.phaseEnd.timeIntervalSince(snapshot.phaseStart),
+                    side: night.lastRound?.attacker ?? .humans
+                )
             }
+            .frame(width: size, height: size)
         }
-        .frame(width: size, height: size)
     }
 
     // MARK: Narrowing
@@ -255,9 +266,9 @@ private struct RpfArena: View {
     }
 
     @ViewBuilder
-    private func arrowView(_ arrow: Arrow, sequence: StrokeSequence?) -> some View {
+    private func arrowView(_ arrow: Arrow, blow: Blow?, progress: Double) -> some View {
         let fresh = arrow.age == 0
-        let animating = fresh && drawing && sequence != nil
+        let schedule = fresh && drawing ? blow?.schedule : nil
         let unit = size / 100
         let style = StrokeStyle(lineWidth: (fresh ? 1.1 : 0.7) * unit, lineCap: .round)
         let parts = [arrow.shaft] + arrow.barbs
@@ -265,7 +276,7 @@ private struct RpfArena: View {
         ZStack {
             ForEach(Array(parts.enumerated()), id: \.offset) { i, part in
                 part
-                    .trimmedPath(from: 0, to: animating ? sequence!.drawn(i, at: progress) : 1)
+                    .trimmedPath(from: 0, to: schedule?.drawn(i, at: progress) ?? 1)
                     .stroke(Palette.side(arrow.attacker), style: style)
             }
         }
@@ -298,22 +309,56 @@ private struct RpfArena: View {
         )
     }
 
+    /// From a character's own 1080 box into the box it is drawn in.
+    private func markTransform(_ marks: RpfCharacterMarks) -> CGAffineTransform {
+        let k = characterSize / marks.size
+        return CGAffineTransform(scaleX: k, y: k).translatedBy(x: -marks.minX, y: -marks.minY)
+    }
+
+    /// The art is drawn for the default arrangement, humans on the left
+    /// and demons on the right, so each fighter already faces the centre
+    /// there. When a Sheet swaps the courts both sides look outward, and
+    /// mirroring puts them back face to face.
+    private func isMirrored(_ side: Side) -> Bool { (side == .humans) != (side == leftSide) }
+
+    private func center(of side: Side, index: Int) -> CGPoint {
+        RpfRing.point(
+            angleDeg: RpfRing.angle(for: index, onLeft: side == leftSide),
+            radiusFrac: RpfRing.characterRadiusFrac, in: size
+        )
+    }
+
     /// The arrow's three strokes, then the wound's -- one pass of the pen.
-    private func freshSequence(arrows: [Arrow]) -> StrokeSequence? {
+    private func freshBlow(arrows: [Arrow]) -> Blow? {
         guard drawing, let settled = night.lastRound, let newest = arrows.last else { return nil }
+        var strokes: [(path: Path, weight: Double)] = [(newest.shaft, newest.shaftLength)]
+        strokes += newest.barbs.map { ($0, newest.barbLength) }
+
         let defender = settled.attacker.other
-        let hit = night.damage[defender][settled.defenderIndex] - 1
-        let scale = marks(for: defender, index: settled.defenderIndex).map { characterSize / $0.size } ?? 0
-        let wound = hit >= 0
-            ? strokes(for: defender, index: settled.defenderIndex, hit: hit).map { $0.length * scale }
-            : []
-        return StrokeSequence(weights: [newest.shaftLength, newest.barbLength, newest.barbLength] + wound)
+        let index = settled.defenderIndex
+        let hit = night.damage[defender][index] - 1
+        if hit >= 0, let marks = marks(for: defender, index: index) {
+            // Out of the defender's own box, mirrored with them, to where
+            // they stand on the ring.
+            let center = center(of: defender, index: index)
+            let toRing = CGAffineTransform(translationX: center.x, y: center.y)
+                .scaledBy(x: isMirrored(defender) ? -1 : 1, y: 1)
+                .translatedBy(x: -characterSize / 2, y: -characterSize / 2)
+            let transform = markTransform(marks).concatenating(toRing)
+            for stroke in self.strokes(for: defender, index: index, hit: hit) {
+                // An unreadable path still takes its turn, so the ones
+                // after it keep their places.
+                let path = MarkPathParser.cachedPath(from: stroke.d) ?? Path()
+                strokes.append((path.applying(transform), stroke.length * characterSize / marks.size))
+            }
+        }
+        return Blow(strokes: strokes, size: size)
     }
 
     // MARK: Fighters
 
     @ViewBuilder
-    private func fighter(side: Side, index: Int, sequence: StrokeSequence?) -> some View {
+    private func fighter(side: Side, index: Int, blow: Blow?, progress: Double) -> some View {
         let lineup = config.lineup[side]
         let fighter = lineup[index]
         let onLeft = side == leftSide
@@ -343,12 +388,6 @@ private struct RpfArena: View {
         let tookFreshHit = drawing && settled?.attacker == side.other && settled?.defenderIndex == index
         let freshHit = tookFreshHit ? damage - 1 : -1
 
-        // The art is drawn for the default arrangement, humans on the
-        // left and demons on the right, so each fighter already faces
-        // the centre there. When a Sheet swaps the courts both sides
-        // look outward, and mirroring puts them back face to face.
-        let mirrored = (side == .humans) != onLeft
-
         // The fighter and their wounds.
         ZStack {
             if isWeakSpotTarget {
@@ -366,15 +405,15 @@ private struct RpfArena: View {
                     .opacity(fade)
 
                 if let marks = marks(for: side, index: index), damage > 0 {
-                    woundMarks(marks, side: side, index: index, damage: damage, freshHit: freshHit, sequence: sequence)
+                    woundMarks(marks, side: side, index: index, damage: damage, freshHit: freshHit, schedule: blow?.schedule, progress: progress)
                 }
             }
             // Mirrored together, so a wound authored on the left arm
             // stays on the left arm.
-            .scaleEffect(x: mirrored ? -1 : 1, y: 1)
+            .scaleEffect(x: isMirrored(side) ? -1 : 1, y: 1)
         }
         .frame(width: characterSize, height: characterSize)
-        .position(RpfRing.point(angleDeg: angle, radiusFrac: RpfRing.characterRadiusFrac, in: size))
+        .position(center(of: side, index: index))
 
         // Name, printed along the ring the way the sheet prints it.
         Text(fighter.name.uppercased())
@@ -423,11 +462,10 @@ private struct RpfArena: View {
     /// overflow the box, since a KO runs well past the figure.
     @ViewBuilder
     private func woundMarks(
-        _ marks: RpfCharacterMarks, side: Side, index: Int, damage: Int, freshHit: Int, sequence: StrokeSequence?
+        _ marks: RpfCharacterMarks, side: Side, index: Int, damage: Int, freshHit: Int, schedule: FillSchedule?, progress: Double
     ) -> some View {
-        let k = characterSize / marks.size
-        let transform = CGAffineTransform(scaleX: k, y: k).translatedBy(x: -marks.minX, y: -marks.minY)
-        let style = StrokeStyle(lineWidth: RpfMarkArt.strokeWidth * k, lineCap: .round, lineJoin: .miter, miterLimit: 10)
+        let transform = markTransform(marks)
+        let style = StrokeStyle(lineWidth: RpfMarkArt.strokeWidth * characterSize / marks.size, lineCap: .round, lineJoin: .miter, miterLimit: 10)
 
         ZStack(alignment: .topLeading) {
             ForEach(0..<damage, id: \.self) { hit in
@@ -436,7 +474,7 @@ private struct RpfArena: View {
                     if let path = MarkPathParser.cachedPath(from: stroke.d) {
                         // The wound follows the arrow's three strokes in
                         // the sequence, hence the offset.
-                        let to = hit == freshHit && sequence != nil ? sequence!.drawn(3 + i, at: progress) : 1
+                        let to = hit == freshHit ? schedule?.drawn(3 + i, at: progress) ?? 1 : 1
                         path
                             .trimmedPath(from: 0, to: to)
                             .transform(transform)

@@ -29,9 +29,6 @@ import SwiftUI
  own, so both show the same stroke at the same moment. Progress is read
  from the snapshot's phase window rather than started on appear, so a
  viewer who opens the app mid-pause picks the drawing up where it is.
-
- The hand that follows the pen on the web is not here yet, as on every
- other Sheet in this app.
  */
 private let sceneWidth: Double = 409
 private let sceneHeight: Double = 315
@@ -50,15 +47,26 @@ struct CreationSheet: View {
         snapshot.phase != .flipping && !(night.lastRound?.zones.isEmpty ?? true)
     }
 
+    /// The strokes of the zones the round just filled, for the hand.
+    private var route: PenRoute? {
+        guard drawing, let round = night.lastRound else { return nil }
+        let strokes = round.zones.flatMap { fills.strokes(for: round.side, target: $0) ?? [] }
+        return PenRoute(strokes.compactMap { stroke in
+            MarkPathParser.cachedPath(from: stroke.d).map { ($0, stroke.length) }
+        }, liftWeight: FillSchedule.liftWeight)
+    }
+
     var body: some View {
+        let route = route
         VStack(spacing: 0) {
             TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !drawing)) { context in
+                let progress = drawing ? snapshot.progress(at: context.date) : 1
                 ZStack {
                     Palette.bg
                     CreationFills(
                         night: night,
                         fills: fills,
-                        progress: drawing ? snapshot.progress(at: context.date) : 1
+                        progress: progress
                     )
                     Image(art.sceneImage)
                         .resizable()
@@ -66,8 +74,19 @@ struct CreationSheet: View {
                         .foregroundStyle(Palette.fg)
                 }
                 .overlay(Rectangle().stroke(Palette.fg, lineWidth: 3))
+                .overlay {
+                    PenHand(
+                        route: route,
+                        space: fills.viewBox.rect,
+                        progress: progress,
+                        duration: snapshot.phaseEnd.timeIntervalSince(snapshot.phaseStart),
+                        side: night.lastRound?.side ?? .humans
+                    )
+                }
             }
             .aspectRatio(sceneWidth / sceneHeight, contentMode: .fit)
+            // The hand can hang over the grid.
+            .zIndex(1)
 
             CreationGrid(
                 config: config,
