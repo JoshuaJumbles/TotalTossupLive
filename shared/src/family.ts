@@ -587,7 +587,8 @@ export type SheetStyle =
   | 'joust'
   | 'truckgunner'
   | 'escape'
-  | 'flood';
+  | 'flood'
+  | 'firestorm';
 
 export interface Sheet {
   id: string;

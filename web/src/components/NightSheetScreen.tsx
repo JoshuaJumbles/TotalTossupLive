@@ -33,6 +33,8 @@ import { JOUST_SHEET_ART } from '../lib/joustSheetArt'
 import { TRUCKGUNNER_SHEET_ART } from '../lib/truckgunnerSheetArt'
 import { ESCAPE_SHEET_ART } from '../lib/escapeSheetArt'
 import { FLOOD_SHEET_ART } from '../lib/floodSheetArt'
+import { MazeNightSheetScreen } from './MazeNightSheetScreen'
+import { FIRESTORM_SHEET_ART } from '../lib/firestormSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -152,6 +154,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'joust') {
     return <FlashpointNightSheetScreen snapshot={snapshot} art={JOUST_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'firestorm') {
+    return <MazeNightSheetScreen snapshot={snapshot} art={FIRESTORM_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {

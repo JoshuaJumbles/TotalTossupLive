@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CoinFace, MazeNightState, MazeSheetConfig } from '@total-tossup-live/shared';
 import { resolveMazeRound } from '@total-tossup-live/shared';
 import { agrees, exactBalance, POSITION_KEYS, sampleBalance } from '../balance';
+import { MAZE_PRESET } from '../presets';
 import { assertMazeSheet, mazeEngine } from './maze';
 
 const H: CoinFace = 'heads';
@@ -83,7 +84,7 @@ describe('mazeEngine', () => {
     expect(result.flipWinner).toBe('demons');
     expect(result.roundWinner).toBe('humans');
     expect(result.state.lastRound).toEqual({ side: 'humans', from: 4, gained: 2 });
-    expect(result.pauseScale).toBe(2);
+    expect(result.pauseScale).toBe(1.5);
   });
 
   it('wins at the target and drops points past it', () => {
@@ -133,5 +134,19 @@ describe('assertMazeSheet', () => {
     expect(() => assertMazeSheet('x', { ...defense, target: 11 })).toThrow(/12 marks for 11 points/);
     const marks = defense.progress.humans;
     expect(() => assertMazeSheet('x', { ...defense, progress: { humans: marks, demons: marks } })).toThrow(/nobody/);
+  });
+});
+
+describe('Firestorm', () => {
+  const config = MAZE_PRESET.sheets.find((sheet) => sheet.id === 'firestorm')!.config as MazeSheetConfig;
+
+  it('has the demons run a twelve-point maze while the humans put out three fires', () => {
+    expect(config.target).toBe(12);
+    expect(config.progress.demons).toEqual({ kind: 'maze' });
+  });
+
+  it('wounds every fire three times before putting any out', () => {
+    const { markOrder } = mazeEngine.initNight(config, reversed);
+    expect(markOrder.humans).toEqual([8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 10, 9]);
   });
 });

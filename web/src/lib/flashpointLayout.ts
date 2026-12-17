@@ -1,6 +1,6 @@
 import type { FlashpointLockBox, Side } from '@total-tossup-live/shared'
 import { SYMBOL_PAIRS } from './symbolGrid'
-import { variantFor } from './markVariant'
+import { jitter } from './markVariant'
 
 /**
  * Where everything the app draws on a Flashpoint Sheet goes.
@@ -206,11 +206,6 @@ export function barMarkKey(side: Side, space: number): string {
 }
 export function lockMarkKey(box: number): string {
   return `lock:${box}`
-}
-
-/** A number from 0 to 1 that is always the same for the same key. */
-function jitter(key: string): number {
-  return variantFor(key, 1000) / 999
 }
 
 /**
