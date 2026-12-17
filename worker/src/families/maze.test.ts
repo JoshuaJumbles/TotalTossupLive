@@ -151,9 +151,9 @@ describe('Firestorm', () => {
   });
 });
 
-describe('Magic Spiral', () => {
+describe.each(['magicspiral', 'prisonescape', 'carchase'])('%s', (id) => {
   it('has both sides run the maze, for the same eleven points', () => {
-    const config = MAZE_PRESET.sheets.find((sheet) => sheet.id === 'magicspiral')!.config as MazeSheetConfig;
+    const config = MAZE_PRESET.sheets.find((sheet) => sheet.id === id)!.config as MazeSheetConfig;
     expect(config.target).toBe(11);
     expect(config.progress).toEqual({ humans: { kind: 'maze' }, demons: { kind: 'maze' } });
     expect(mazeEngine.initNight(config, reversed).markOrder).toEqual({ humans: [], demons: [] });

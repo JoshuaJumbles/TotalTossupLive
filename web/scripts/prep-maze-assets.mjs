@@ -54,7 +54,23 @@ const round = (n) => Number(n.toFixed(2))
 const out = resolve(here, '../src/assets', sheet)
 mkdirSync(out, { recursive: true })
 const scenePath = find(/Panel\.png$/i, 'scene panel')
-const sized = await sharp(scenePath).resize(1200).png().toBuffer()
+/** The share of the panel's height along its bottom edge that is left out:
+ * a line drawn at the foot of the artboard can show there, and no Sheet
+ * draws anything that low. */
+const BOTTOM_EDGE = 0.01
+const scaled = await sharp(scenePath).resize(1200).ensureAlpha().png().toBuffer({ resolveWithObject: true })
+const edge = Math.ceil(scaled.info.height * BOTTOM_EDGE)
+const sized = await sharp(scaled.data)
+  .composite([
+    {
+      input: { create: { width: scaled.info.width, height: edge, channels: 4, background: '#000' } },
+      left: 0,
+      top: scaled.info.height - edge,
+      blend: 'dest-out',
+    },
+  ])
+  .png()
+  .toBuffer()
 await (await inkOnly(sized, await usualInk(sized))).toFile(join(out, `${sheet}-scene.png`))
 
 // --- Where the maze sits -------------------------------------------------
