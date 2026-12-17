@@ -14,6 +14,7 @@ import { columnCounts, OVERLAP, STAGGER } from './unitLayout'
 export function useUnitIconSize(total: number) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(0)
+  const [gap, setGap] = useState(0)
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -28,6 +29,7 @@ export function useUnitIconSize(total: number) {
 
     const measure = () => {
       const gapPx = parseFloat(getComputedStyle(el).columnGap || '0')
+      setGap(gapPx)
       const widthPerSide = (el.clientWidth - gapPx) / 2
       const sizeFromWidth = widthPerSide / numColumns
       const sizeFromHeight = el.clientHeight / heightDenom
@@ -41,5 +43,5 @@ export function useUnitIconSize(total: number) {
     return () => observer.disconnect()
   }, [total])
 
-  return { ref, size }
+  return { ref, size, gap }
 }

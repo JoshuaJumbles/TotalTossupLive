@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react'
  * Apply to an absolutely-positioned, colored element to tint an
  * alpha-only source image (a solid silhouette or line-art asset) with
  * whatever background color that element has — the technique behind
- * TeamArt's fill/line layers, the coin-flip hand, and CrossOutMark's ink.
+ * TeamArt's fill/line layers, and the coin-flip hand.
  * Pulled out here since it's already used in more than one place and
  * likely to be reused again.
  */

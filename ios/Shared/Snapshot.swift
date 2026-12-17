@@ -147,6 +147,8 @@ struct ChannelSnapshot: Decodable {
 struct ContainerScore: Decodable {
     let humans: Int
     let demons: Int
+
+    subscript(side: Side) -> Int { side == .humans ? humans : demons }
 }
 
 struct WeekResult: Decodable {

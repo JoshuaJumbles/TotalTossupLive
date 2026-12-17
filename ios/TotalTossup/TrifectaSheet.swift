@@ -10,7 +10,7 @@ import SwiftUI
 
  ## The marks are vector, and that is the point
 
- A Teamwork mark is one strikethrough image at a known cell. A Trifecta
+ A Teamwork mark is a quick generated hatch over a known cell. A Trifecta
  mark is an authored burst or scribble of several strokes, and a mark's
  *position is its path data* -- Joshua draws them laid out in place over
  the scene, so there is no geometry table to go with them. They are

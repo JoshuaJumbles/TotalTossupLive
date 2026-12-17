@@ -8,7 +8,7 @@ import handBlueCrayon from '../assets/cross-out/hand-blue-crayon.png'
  *
  * This is the whole point of the component existing separately from the
  * mark: it is ONE hand, so it renders at one size no matter what it's
- * drawing. The previous CrossOutMark sized the hand as a fraction of the
+ * drawing. An earlier version sized the hand as a fraction of the
  * mark's own box, which meant the same hand rendered at roughly 13px over
  * an upper arm and 52px over the torso -- a 4x swing with no physical
  * justification. Being a percentage of the container also means it needs
@@ -49,8 +49,7 @@ const TILT_SMOOTHING = 0.12
 
 interface DrawingHandProps {
   /** Mirrors whichever side's color the mark is drawn in -- the crayon art
-   * only exists in blue, so the red one is still the hue-rotate the
-   * original CrossOutMark used. */
+   * only exists in blue, so the red one is a hue-rotate of it. */
   isRed: boolean
 }
 

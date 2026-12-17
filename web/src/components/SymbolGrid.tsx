@@ -10,7 +10,7 @@ interface SymbolGridProps<TIcon extends string> {
    * barricadeData.ts's BARRICADE_ARRANGEMENT). */
   arrangement: Record<number, { o: TIcon; x: TIcon }>
   /** Icon key -> mask source (an alpha-only line-art PNG, same
-   * mask-and-tint technique as TeamArt/CrossOutMark) -- rendered in the
+   * mask-and-tint technique as TeamArt) -- rendered in the
    * live color scheme's foreground color rather than a fixed art color,
    * per Josh's own ask. */
   iconSrc: Record<TIcon, string>

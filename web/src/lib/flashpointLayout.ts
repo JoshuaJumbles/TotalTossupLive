@@ -1,6 +1,6 @@
 import type { FlashpointLockBox, Side } from '@total-tossup-live/shared'
 import { SYMBOL_PAIRS } from './symbolGrid'
-import { jitter } from './markVariant'
+import { hatch } from './hatch'
 
 /**
  * Where everything the app draws on a Flashpoint Sheet goes.
@@ -206,36 +206,6 @@ export function barMarkKey(side: Side, space: number): string {
 }
 export function lockMarkKey(box: number): string {
   return `lock:${box}`
-}
-
-/**
- * A quick pen hatch: one stroke zigzagging across a spot, its passes
- * running up and to the right the way a right hand crosses something
- * off, each a little further along than the last.
- *
- * Every mark on a Flashpoint Sheet is one of these, because nothing here
- * has authored mark art -- the bar's spaces can be any number, so their
- * marks have to be made rather than drawn. The angle and the corners
- * wander a little, differently for every key, so twelve marks in a row
- * don't come out as twelve copies of one stamp; and being derived from
- * the key rather than random, a mark is the same for every viewer and
- * after every reconnect.
- *
- * `length` is how long each pass is and `spread` how far the passes
- * travel sideways between the first and the last.
- */
-export function hatch(key: string, center: { x: number; y: number }, length: number, spread: number, passes: number): string {
-  const angle = ((-52 + (jitter(`${key}:angle`) - 0.5) * 18) * Math.PI) / 180
-  const cos = Math.cos(angle)
-  const sin = Math.sin(angle)
-  const points = Array.from({ length: passes + 1 }, (_, i) => {
-    const along = (i % 2 === 0 ? -1 : 1) * (length / 2) * (0.86 + jitter(`${key}:${i}:along`) * 0.28)
-    const across = (i / passes - 0.5) * spread + (jitter(`${key}:${i}:across`) - 0.5) * (spread / passes) * 0.5
-    const x = center.x + along * cos - across * sin
-    const y = center.y + along * sin + across * cos
-    return `${x.toFixed(2)} ${y.toFixed(2)}`
-  })
-  return `M${points.join('L')}`
 }
 
 /** The mark on one bar space: three quick passes that stay inside the

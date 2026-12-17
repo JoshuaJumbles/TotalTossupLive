@@ -12,7 +12,7 @@ import Foundation
  **The marks have to match the web's exactly**, not just resemble them:
  both clients draw the same Night, and a mark's wobble is derived from a
  key so that every viewer sees the same scribble. So `jitter` is the same
- hash as web/src/lib/markVariant.ts and `hatch` the same arithmetic. If
+ hash as web/src/lib/markVariant.ts and `Hatch` the same arithmetic. If
  one side changes, change both.
  */
 enum FlashpointLayout {
@@ -148,28 +148,14 @@ enum FlashpointLayout {
 
     // MARK: Marks
 
-    /// A quick pen hatch: one stroke zigzagging across a spot, its
-    /// passes running up and to the right, as its corner points.
-    static func hatch(key: String, center: CGPoint, length: Double, spread: Double, passes: Int) -> [CGPoint] {
-        let angle = (-52 + (MarkVariant.jitter("\(key):angle") - 0.5) * 18) * Double.pi / 180
-        let cosine = cos(angle)
-        let sine = sin(angle)
-        return (0...passes).map { i in
-            let along = (i % 2 == 0 ? -1.0 : 1.0) * (length / 2) * (0.86 + MarkVariant.jitter("\(key):\(i):along") * 0.28)
-            let across = (Double(i) / Double(passes) - 0.5) * spread
-                + (MarkVariant.jitter("\(key):\(i):across") - 0.5) * (spread / Double(passes)) * 0.5
-            return CGPoint(x: center.x + along * cosine - across * sine, y: center.y + along * sine + across * cosine)
-        }
-    }
-
     /// The mark on one bar space: three quick passes inside its ring.
     static func barMark(seed: String, side: Side, space: Int, center: CGPoint, radius: Double) -> [CGPoint] {
-        hatch(key: "\(seed):bar:\(side == .humans ? "humans" : "demons"):\(space)", center: center, length: radius * 1.55, spread: radius * 0.9, passes: 3)
+        Hatch.points(key: "\(seed):bar:\(side == .humans ? "humans" : "demons"):\(space)", center: center, length: radius * 1.55, spread: radius * 0.9, passes: 3)
     }
 
     /// The cross-off on a lock: bigger than the lock, with more passes.
     static func lockMark(seed: String, box: Int, center: CGPoint) -> [CGPoint] {
-        hatch(key: "\(seed):lock:\(box)", center: center, length: 36, spread: 27, passes: 5)
+        Hatch.points(key: "\(seed):lock:\(box)", center: center, length: 36, spread: 27, passes: 5)
     }
 
     /// How long a mark's stroke is, which is what the pen's timetable

@@ -22,7 +22,7 @@ export interface ColorScheme {
 
 /** Unit icons (TeamArt) are fully scheme-driven — both the fill and the
  * line layers read their own tokens, same mask-and-tint technique as the
- * coin-flip hand and CrossOutMark. Every token-driven surface in the app
+ * coin-flip hand. Every token-driven surface in the app
  * (backgrounds, borders, text, the coin/tension bar/season indicator
  * fills, and the character art itself) reads the active scheme
  * correctly. */

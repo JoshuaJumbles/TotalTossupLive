@@ -53,7 +53,13 @@ struct TeamworkSheet: View {
                         .foregroundStyle(Palette.fg)
                         .frame(width: geo.size.width, height: geo.size.width * sceneHeight / sceneWidth)
 
-                    marks(scale: scale)
+                    PenMarksLayer(
+                        width: sceneWidth,
+                        marks: marks,
+                        drawingKey: drawingKey,
+                        snapshot: snapshot,
+                        draw: TeamworkMarks.draw
+                    )
 
                     Text("NIGHT \(snapshot.nightNumber)")
                         .font(.system(size: 24 * scale, design: .rounded).weight(.black))
@@ -78,84 +84,47 @@ struct TeamworkSheet: View {
     }
 
     /// The icon this round landed on, once all four flips have shown and
-    /// the coordinator is in its round_resolved pause.
+    /// the coordinator is in the pause after it -- the one that ends the
+    /// Night included.
     ///
     /// Derived here rather than broadcast: every input is already in the
     /// snapshot, and the coordinator computes it from the same four bits
-    /// (see SymbolGridMath). Only the one mark it names plays the reveal;
-    /// everything else, including this same mark on every later render,
-    /// is a settled strikethrough.
+    /// (see SymbolGridMath).
     private var justResolvedIcon: String? {
-        guard snapshot.phase == .roundResolved else { return nil }
+        guard snapshot.isRoundPause else { return nil }
         let faces = revealedFaces.compactMap { $0 }
         guard faces.count == 4, let cell = SymbolGridMath.resolve(faces) else { return nil }
         guard let pair = config.pair(cell.pairIndex) else { return nil }
         return cell.side == "x" ? pair.x : pair.o
     }
 
-    @ViewBuilder
-    private func marks(scale: Double) -> some View {
-        // Four tracks, each independent: a track's marks land on its own
-        // icons' cells regardless of what the other three hold.
-        let tracks = [night.humans.action, night.humans.defense, night.demons.action, night.demons.defense]
-        let resolved = justResolvedIcon
+    /// Four tracks, each independent: a track's marks land on its own
+    /// icons' cells regardless of what the other three hold.
+    private var tracks: [TeamworkTrackMarks] {
+        [night.humans.action, night.humans.defense, night.demons.action, night.demons.defense]
+    }
 
-        ForEach(Array(tracks.enumerated()), id: \.offset) { _, marks in
-            ForEach(Array(marks.enumerated()), id: \.offset) { index, icon in
-                if let bar = art.bars[icon], index < bar.cells.count {
-                    let cell = bar.cells[index]
-                    MarkCell(
-                        cell: cell,
-                        scale: scale,
-                        side: bar.side,
-                        // The newest mark on the track that just got hit
-                        // is always its own array's last entry, and an
-                        // icon belongs to exactly one track per Sheet, so
-                        // no separate lookup is needed.
-                        isNew: icon == resolved && index == marks.count - 1,
-                        phaseDuration: snapshot.phaseEnd.timeIntervalSince(snapshot.phaseStart)
-                    )
-                }
+    private var marks: [PenMark] {
+        tracks.enumerated().flatMap { track, icons in
+            icons.enumerated().compactMap { index, icon in
                 // A track can out-run its own drawn cells -- a target
                 // pushed further than the bar's art anticipated -- so an
                 // index past the end draws nothing rather than crashing.
+                guard let bar = art.bars[icon], bar.cells.indices.contains(index) else { return nil }
+                let cell = bar.cells[index]
+                return TeamworkMarks.mark(
+                    seed: snapshot.markSeed, track: track, index: index,
+                    left: cell.left, top: cell.top, size: cell.size, by: bar.side
+                )
             }
         }
     }
-}
 
-/// One mark, at one cell.
-private struct MarkCell: View {
-    let cell: BarCell
-    let scale: Double
-    let side: Side
-    let isNew: Bool
-    let phaseDuration: TimeInterval
-
-    @State private var drawn: Double = 0
-
-    var body: some View {
-        Image("strikethrough-ink")
-            .resizable()
-            .renderingMode(.template)
-            .foregroundStyle(Palette.side(side))
-            .frame(width: cell.size * scale, height: cell.size * scale)
-            .mask(alignment: .top) {
-                GeometryReader { geo in
-                    Rectangle().frame(height: geo.size.height * drawn)
-                }
-            }
-            .offset(x: cell.left * scale, y: cell.top * scale)
-            .onAppear {
-                guard isNew, phaseDuration > 0 else {
-                    drawn = 1
-                    return
-                }
-                // The one mark landing now draws itself over the pause it
-                // landed in, ending exactly where a settled mark sits --
-                // same asset, same tint, so there is no seam.
-                withAnimation(.easeOut(duration: min(phaseDuration, 0.6))) { drawn = 1 }
-            }
+    /// The mark this round made. An icon belongs to exactly one track per
+    /// Sheet, so it is the newest of the track ending in that icon.
+    private var drawingKey: String? {
+        guard let resolved = justResolvedIcon, let track = tracks.firstIndex(where: { $0.last == resolved }) else { return nil }
+        return TeamworkMarks.key(track: track, index: tracks[track].count - 1)
     }
 }
 
