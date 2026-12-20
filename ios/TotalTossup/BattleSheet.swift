@@ -147,18 +147,7 @@ struct CoinRow: View {
     var body: some View {
         HStack(spacing: 10) {
             ForEach(0..<slots, id: \.self) { i in
-                let face = i < flips.count ? flips[i].face : nil
-                ZStack {
-                    Circle()
-                        .fill(face == nil ? Palette.card : Palette.bg)
-                        .overlay(Circle().stroke(Palette.fg, lineWidth: face == nil ? 1.5 : 2.5))
-                    if let face {
-                        Text(face.letter)
-                            .font(.system(.subheadline, design: .rounded).weight(.black))
-                    }
-                }
-                .frame(width: 34, height: 34)
-                .opacity(face == nil ? 0.45 : 1)
+                CoinSlot(face: i < flips.count ? flips[i].face : nil)
                 .overlay(alignment: .bottom) {
                     if let caption, caption.slot == i {
                         Text(caption.text.uppercased())
@@ -169,6 +158,25 @@ struct CoinRow: View {
                 }
             }
         }
+    }
+}
+
+/// One coin of a round: its face once flipped, an empty oval before.
+struct CoinSlot: View {
+    let face: CoinFace?
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(face == nil ? Palette.card : Palette.bg)
+                .overlay(Circle().stroke(Palette.fg, lineWidth: face == nil ? 1.5 : 2.5))
+            if let face {
+                Text(face.letter)
+                    .font(.system(.subheadline, design: .rounded).weight(.black))
+            }
+        }
+        .frame(width: 34, height: 34)
+        .opacity(face == nil ? 0.45 : 1)
     }
 }
 

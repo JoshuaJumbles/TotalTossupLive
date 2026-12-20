@@ -206,6 +206,9 @@ struct ContentView: View {
                     } else if let night = snapshot.mazeNight,
                               let art = MazeSheetArt.forStyle(snapshot.sheetStyle) {
                         MazeSheet(snapshot: snapshot, night: night, art: art)
+                    } else if let night = snapshot.incantationNight,
+                              let art = IncantationSheetArt.forStyle(snapshot.sheetStyle) {
+                        IncantationSheet(snapshot: snapshot, night: night, art: art)
                     }
                     PhaseCard(snapshot: snapshot)
                     scores(snapshot)
