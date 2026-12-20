@@ -196,6 +196,7 @@ const MAZE_SHEETS = [
   ['magicspiral', 'magicspiralMazeArt.ts'],
   ['prisonescape', 'prisonescapeMazeArt.ts'],
   ['carchase', 'carchaseMazeArt.ts'],
+  ['clawboss', 'clawbossMazeArt.ts'],
 ];
 
 const point = (p) => `CGPoint(x: ${p.x}, y: ${p.y})`;

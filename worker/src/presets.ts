@@ -27,6 +27,7 @@ import {
 import { assertFlashpointSheet } from './families/flashpoint';
 import { assertMazeSheet } from './families/maze';
 import { FIRESTORM_MARKS, FIRESTORM_TARGET } from './families/firestormData';
+import { CLAWBOSS_MARKS, CLAWBOSS_TARGET } from './families/clawBossData';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
 import { CLOUDFIGHT_ARRANGEMENT } from './families/cloudFightData';
 import { INFERNO_ARRANGEMENT } from './families/infernoData';
@@ -1256,8 +1257,30 @@ function carChaseSheet(): Sheet {
   };
 }
 
+/** Claw Boss -- four fighters work through a maze past four claws to
+ * reach the demon they belong to, who is picking the fighters off as they
+ * come. The humans run the maze and the demons mark the fighters off:
+ * Firestorm's arrangement, the other way round. */
+function clawBossSheet(): Sheet {
+  const config: MazeSheetConfig = {
+    familyId: 'maze',
+    target: CLAWBOSS_TARGET,
+    progress: {
+      humans: { kind: 'maze' },
+      demons: { kind: 'marks', zones: CLAWBOSS_MARKS },
+    },
+  };
+  return {
+    id: 'clawboss',
+    familyId: 'maze',
+    name: 'Claw Boss',
+    style: 'clawboss',
+    config,
+  };
+}
+
 /** A playlist, newest first, like the other Families'. */
-export const MAZE_SHEETS: Sheet[] = [carChaseSheet(), prisonEscapeSheet(), magicSpiralSheet(), firestormSheet()];
+export const MAZE_SHEETS: Sheet[] = [clawBossSheet(), carChaseSheet(), prisonEscapeSheet(), magicSpiralSheet(), firestormSheet()];
 
 /** A preview channel for the Maze Family, the same shape as
  * Flashpoint's. */

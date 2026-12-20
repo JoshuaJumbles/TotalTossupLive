@@ -621,7 +621,8 @@ export type SheetStyle =
   | 'firestorm'
   | 'magicspiral'
   | 'prisonescape'
-  | 'carchase';
+  | 'carchase'
+  | 'clawboss';
 
 export interface Sheet {
   id: string;

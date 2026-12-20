@@ -151,6 +151,22 @@ describe('Firestorm', () => {
   });
 });
 
+describe('Claw Boss', () => {
+  const config = MAZE_PRESET.sheets.find((sheet) => sheet.id === 'clawboss')!.config as MazeSheetConfig;
+
+  it('has the humans run a twelve-point maze while the demons take out four fighters', () => {
+    expect(config.target).toBe(12);
+    expect(config.progress.humans).toEqual({ kind: 'maze' });
+    expect(() => assertMazeSheet('clawboss', config)).not.toThrow();
+  });
+
+  it('wounds every fighter twice before taking any out', () => {
+    const { markOrder } = mazeEngine.initNight(config, reversed);
+    expect(markOrder.demons).toEqual([7, 6, 5, 4, 3, 2, 1, 0, 11, 10, 9, 8]);
+    expect(markOrder.humans).toEqual([]);
+  });
+});
+
 describe.each(['magicspiral', 'prisonescape', 'carchase'])('%s', (id) => {
   it('has both sides run the maze, for the same eleven points', () => {
     const config = MAZE_PRESET.sheets.find((sheet) => sheet.id === id)!.config as MazeSheetConfig;
