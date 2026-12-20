@@ -41,6 +41,7 @@ private var drawableStyles: Set<String> {
         .union(CreationArt.all.keys)
         .union(FlashpointArt.all.keys)
         .union(MazeSheetArt.all.keys)
+        .union(IncantationSheetArt.all.keys)
         // Two styles have no per-Sheet art table to read this from, so
         // they are still named: BattleSheet draws from the snapshot's
         // unit counts, and Rock Paper Flipper has one ring whose cast

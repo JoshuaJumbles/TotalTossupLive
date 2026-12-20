@@ -70,6 +70,8 @@ struct ChannelSnapshot: Decodable {
     let flashpointSheet: FlashpointSheetConfig?
     /// Maze -- see MazeSheet.
     let mazeNight: MazeNightState?
+    /// Incantation -- see IncantationSheet.
+    let incantationNight: IncantationNightState?
 
     private enum CodingKeys: String, CodingKey {
         case channelId, phase, phaseStartedAt, phaseEndsAt
@@ -127,6 +129,7 @@ struct ChannelSnapshot: Decodable {
         flashpointSheet = isFlashpoint ? try? c.decode(FlashpointSheetConfig.self, forKey: .sheetConfig) : nil
 
         mazeNight = familyId == "maze" ? try? c.decode(MazeNightState.self, forKey: .nightState) : nil
+        incantationNight = familyId == "incantation" ? try? c.decode(IncantationNightState.self, forKey: .nightState) : nil
     }
 
     var phaseStart: Date { Date(timeIntervalSince1970: phaseStartedAt / 1000) }
