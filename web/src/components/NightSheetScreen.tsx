@@ -39,6 +39,8 @@ import { MAGICSPIRAL_SHEET_ART } from '../lib/magicspiralSheetArt'
 import { PRISONESCAPE_SHEET_ART } from '../lib/prisonescapeSheetArt'
 import { CARCHASE_SHEET_ART } from '../lib/carchaseSheetArt'
 import { CLAWBOSS_SHEET_ART } from '../lib/clawbossSheetArt'
+import { SPLITMIND_SHEET_ART } from '../lib/splitmindSheetArt'
+import { IncantationNightSheetScreen } from './IncantationNightSheetScreen'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -178,6 +180,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'clawboss') {
     return <MazeNightSheetScreen snapshot={snapshot} art={CLAWBOSS_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'splitmind') {
+    return <IncantationNightSheetScreen snapshot={snapshot} art={SPLITMIND_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {

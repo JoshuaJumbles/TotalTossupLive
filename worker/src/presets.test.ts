@@ -108,6 +108,7 @@ describe('the channel directory', () => {
     expect(ids).toContain('creation');
     expect(ids).toContain('flashpoint');
     expect(ids).toContain('maze');
+    expect(ids).toContain('incantation');
     expect(new Set(ids).size).toBe(ids.length);
   });
 
