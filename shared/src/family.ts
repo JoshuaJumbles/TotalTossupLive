@@ -551,6 +551,36 @@ export interface MazeNightState {
   lastRound: { side: Side; from: number; gained: number } | null;
 }
 
+/* ---------------------------------------------------------------------
+ * Incantation
+ * ------------------------------------------------------------------ */
+
+/**
+ * The Incantation Family: each side fills in six large zones of its own
+ * with something said, sung or thought, and the first to finish wins. No
+ * grid. Each round is a best of three pairs of flips worth one zone (see
+ * incantation.ts's resolveIncantationRound).
+ *
+ * Nothing varies between Sheets but the art, so there is nothing here to
+ * set. What a zone looks like, and which comes first, is the art's.
+ */
+export interface IncantationSheetConfig extends SheetConfig {
+  familyId: 'incantation';
+}
+
+export interface IncantationNightState {
+  familyId: 'incantation';
+  /** Four or six flips a round, read two at a time. */
+  currentRound: { roundIndex: number; flips: Flip[] };
+  /** How many of its zones each side has filled. They fill in the order
+   * the Sheet's art numbers them, so a count is all there is to know. */
+  filled: Record<Side, number>;
+  /** What the round that just closed did, for the pause to draw: who won
+   * it, and which of their zones it filled, counting from 0. Null while a
+   * round is in progress. */
+  lastRound: { side: Side; zone: number } | null;
+}
+
 /** Which screen component renders a Night playing this Sheet. 'simple' is
  * the plain numeric debug view; 'battle' is the unit-grid + coin-row
  * visual; 'barricade', 'cloudfight', 'inferno', 'rooftop', 'rivershark',
@@ -624,7 +654,8 @@ export type NightState =
   | RpfNightState
   | CreationNightState
   | FlashpointNightState
-  | MazeNightState;
+  | MazeNightState
+  | IncantationNightState;
 
 /* ---------------------------------------------------------------------
  * Rock Paper Flipper
