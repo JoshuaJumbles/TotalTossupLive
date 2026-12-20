@@ -1291,6 +1291,28 @@ export const MAZE_PRESET: ChannelPreset = {
 
 for (const sheet of MAZE_SHEETS) assertMazeSheet(sheet.id, sheet.config as MazeSheetConfig);
 
+/* ---------------------------------------------------------------------
+ * Incantation
+ * ------------------------------------------------------------------ */
+
+/** An Incantation Sheet is its art and nothing else: every one plays by
+ * the same rules, with nothing to set. */
+function incantationSheet(id: Sheet['style'], name: string): Sheet {
+  return { id, familyId: 'incantation', name, style: id, config: { familyId: 'incantation' } };
+}
+
+/** A playlist, newest first, like the other Families'. Split Mind is one
+ * person of two minds: calm thoughts down the human half, stormy ones
+ * down the demon half. */
+export const INCANTATION_SHEETS: Sheet[] = [incantationSheet('splitmind', 'Split Mind')];
+
+/** A preview channel for the Incantation Family, the same shape as
+ * Flashpoint's. */
+export const INCANTATION_PRESET: ChannelPreset = {
+  ...FLASHPOINT_PRESET,
+  sheets: INCANTATION_SHEETS,
+};
+
 // Validated once at module load (effectively "at boot", since this runs on
 // first import) rather than per-DO-instance-construction — these are fixed
 // constants, not something that varies at runtime.
@@ -1309,6 +1331,7 @@ for (const [name, preset] of Object.entries({
   CREATION_PRESET,
   FLASHPOINT_PRESET,
   MAZE_PRESET,
+  INCANTATION_PRESET,
 })) {
   if (!isValidContainerSize(preset.nightsPerWeek) || !isValidContainerSize(preset.weeksPerSeason)) {
     throw new Error(
@@ -1338,6 +1361,7 @@ const PRESETS_BY_CHANNEL: Record<string, ChannelPreset> = {
   creation: CREATION_PRESET,
   flashpoint: FLASHPOINT_PRESET,
   maze: MAZE_PRESET,
+  incantation: INCANTATION_PRESET,
 };
 
 export function presetFor(channelId: string): ChannelPreset {
