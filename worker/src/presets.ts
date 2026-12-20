@@ -1301,10 +1301,17 @@ function incantationSheet(id: Sheet['style'], name: string): Sheet {
   return { id, familyId: 'incantation', name, style: id, config: { familyId: 'incantation' } };
 }
 
-/** A playlist, newest first, like the other Families'. Split Mind is one
- * person of two minds: calm thoughts down the human half, stormy ones
- * down the demon half. */
-export const INCANTATION_SHEETS: Sheet[] = [incantationSheet('splitmind', 'Split Mind')];
+/** A playlist, newest first, like the other Families'.
+ *
+ * War Speech is two leaders rallying their sides before a battle: the
+ * crowd answering each is its six zones, a face at a time.
+ *
+ * Split Mind is one person of two minds: calm thoughts down the human
+ * half, stormy ones down the demon half. */
+export const INCANTATION_SHEETS: Sheet[] = [
+  incantationSheet('warspeech', 'War Speech'),
+  incantationSheet('splitmind', 'Split Mind'),
+];
 
 /** A preview channel for the Incantation Family, the same shape as
  * Flashpoint's. */

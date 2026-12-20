@@ -40,6 +40,7 @@ import { PRISONESCAPE_SHEET_ART } from '../lib/prisonescapeSheetArt'
 import { CARCHASE_SHEET_ART } from '../lib/carchaseSheetArt'
 import { CLAWBOSS_SHEET_ART } from '../lib/clawbossSheetArt'
 import { SPLITMIND_SHEET_ART } from '../lib/splitmindSheetArt'
+import { WARSPEECH_SHEET_ART } from '../lib/warspeechSheetArt'
 import { IncantationNightSheetScreen } from './IncantationNightSheetScreen'
 
 interface NightSheetScreenProps {
@@ -184,6 +185,10 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'splitmind') {
     return <IncantationNightSheetScreen snapshot={snapshot} art={SPLITMIND_SHEET_ART} />
+  }
+
+  if (snapshot.sheetStyle === 'warspeech') {
+    return <IncantationNightSheetScreen snapshot={snapshot} art={WARSPEECH_SHEET_ART} />
   }
 
   if (snapshot.familyId !== 'bestof') {
