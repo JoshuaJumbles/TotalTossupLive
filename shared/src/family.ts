@@ -623,7 +623,8 @@ export type SheetStyle =
   | 'prisonescape'
   | 'carchase'
   | 'clawboss'
-  | 'splitmind';
+  | 'splitmind'
+  | 'warspeech';
 
 export interface Sheet {
   id: string;
