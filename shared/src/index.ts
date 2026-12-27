@@ -14,3 +14,4 @@ export * from './symbolGrid';
 export * from './flashpoint';
 export * from './maze';
 export * from './incantation';
+export * from './moshpit';

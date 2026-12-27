@@ -51,9 +51,10 @@ export const SAMPLE_NIGHTS = 20_000;
  * Mostly this means counts rather than lists -- which nine targets are
  * down, or which zones are filled, changes the picture but not the odds.
  * A new Family needs an entry here; agrees() is what catches a key that
- * leaves something out.
+ * leaves something out. A key is handed the Sheet's config too, for a
+ * Family whose state only means something read against it.
  */
-export const POSITION_KEYS: Record<string, (state: any) => string> = {
+export const POSITION_KEYS: Record<string, (state: any, config: any) => string> = {
   bestof: (s) => `${s.roundPoints.humans},${s.roundPoints.demons}`,
   teamwork: (s) =>
     [s.humans.action, s.humans.defense, s.demons.action, s.demons.defense].map((marks) => marks.length).join(','),
@@ -63,6 +64,19 @@ export const POSITION_KEYS: Record<string, (state: any) => string> = {
   flashpoint: (s) => `${s.marked.humans},${s.marked.demons},${[...s.unlocked].sort().join('+')}`,
   maze: (s) => `${s.points.humans},${s.points.demons}`,
   incantation: (s) => `${s.filled.humans},${s.filled.demons}`,
+  // Marks taken by each side in each room. Which cells carry them is the
+  // engine's choice and changes nothing: a room's wounds all land before
+  // its first knockout, and knockouts go weakest first.
+  moshpit: (s, config) => {
+    const taken = new Map<string, number>();
+    for (const entity of config.entities) {
+      for (const cell of entity.cells) {
+        const where = `${config.rooms[cell]}${entity.side}`;
+        taken.set(where, (taken.get(where) ?? 0) + s.wounds[cell]);
+      }
+    }
+    return [...taken.entries()].sort().join('|');
+  },
 };
 
 const FACES: CoinFace[] = ['heads', 'tails'];
@@ -92,8 +106,9 @@ export interface ExactBalance {
 export function exactBalance<TState, TConfig extends SheetConfig>(
   engine: FamilyEngine<TState, TConfig>,
   config: TConfig,
-  key: (state: TState) => string,
+  positionKey: (state: TState, config: TConfig) => string,
 ): ExactBalance {
+  const key = (state: TState) => positionKey(state, config);
   const solved = new Map<string, ExactBalance>();
   const solving = new Set<string>();
 
