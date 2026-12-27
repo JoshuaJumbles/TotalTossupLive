@@ -71,11 +71,12 @@ function first(cells: number[], ...measures: ((cell: number) => number)[]): numb
  * What the rules leave open is which cell a wound lands on, and that is
  * free to choose: the odds depend only on how many marks each side has
  * taken in each room, never on where they sit. So it is chosen for the
- * picture. An attack ripples out from the cell the flips landed on: one
- * wound on the nearest cell that can take one, then the next nearest, and
- * round again if it has marks left over. When every cell the other side
- * has in the room carries both its wounds, each further mark is a
- * knockout, weakest fighter first and nearest among equals.
+ * picture. An attack works outward from the cell the flips landed on:
+ * both wounds on the nearest cell that can take them, then on the next
+ * nearest (Joshua's call, 2026-12-26: finish with one before moving on).
+ * When every cell the other side has in the room carries both its wounds,
+ * each further mark is a knockout, weakest fighter first and nearest
+ * among equals.
  */
 export const moshpitEngine: FamilyEngine<MoshpitNightState, MoshpitSheetConfig> = {
   initNight(_config, shuffle) {
@@ -122,9 +123,6 @@ export const moshpitEngine: FamilyEngine<MoshpitNightState, MoshpitSheetConfig> 
 
     const nearest = (cell: number) => distance(cell, landed);
     const rank = (cell: number) => state.tieBreak[cell];
-    /** Wounds this attack has already put on a cell, so that it goes
-     * round everyone once before anyone twice. */
-    const hits = new Map<number, number>();
 
     const marks: MoshpitMark[] = [];
     let won = false;
@@ -135,13 +133,14 @@ export const moshpitEngine: FamilyEngine<MoshpitNightState, MoshpitSheetConfig> 
       if (up.length === 0) break;
 
       const canTakeWound = up.filter((cell) => wounds[cell] < MOSHPIT_WOUNDS);
+      // The nearest cell stays the nearest until it is full, so it takes
+      // its second wound before the attack moves on.
       const target =
         canTakeWound.length > 0
-          ? first(canTakeWound, (cell) => hits.get(cell) ?? 0, nearest, rank)
+          ? first(canTakeWound, nearest, rank)
           : first(up, (cell) => cells[cell].strength, nearest, rank);
 
       wounds[target]++;
-      hits.set(target, (hits.get(target) ?? 0) + 1);
       marks.push({ cell: target, wound: wounds[target] });
       won = knockedOut() >= config.knockoutsToLose;
     }

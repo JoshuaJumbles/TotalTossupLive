@@ -94,7 +94,7 @@ describe('moshpitEngine', () => {
     expect(start(one).lastRound).toBeNull();
   });
 
-  it('makes as many marks as the fighter is strong, on the other side, nearest first', () => {
+  it('makes as many marks as the fighter is strong, on the other side, two to a cell and nearest first', () => {
     // Cell 2 is a Hammer (3) in the bottom row. The demons in its room
     // are at 1 and 3 beside it, 5 a row up and 9 two rows up.
     const result = land(start(one), one, 2);
@@ -106,8 +106,8 @@ describe('moshpitEngine', () => {
       strength: 3,
       marks: [
         { cell: 1, wound: 1 },
+        { cell: 1, wound: 2 },
         { cell: 3, wound: 1 },
-        { cell: 5, wound: 1 },
       ],
     });
     expect(result.state.wounds.reduce((sum, count) => sum + count, 0)).toBe(3);
@@ -115,29 +115,44 @@ describe('moshpitEngine', () => {
 
   it('breaks a tie for nearest by the order drawn for the Night', () => {
     const reversed = moshpitEngine.initNight(one, (n) => inOrder(n).reverse());
-    expect(land(reversed, one, 2).state.lastRound!.marks.map((mark) => mark.cell)).toEqual([3, 1, 5]);
+    expect(land(reversed, one, 2).state.lastRound!.marks.map((mark) => mark.cell)).toEqual([3, 3, 1]);
   });
 
   it('never reaches into another room', () => {
     // Cell 6 is an Imp (2) in the upper room; the humans' cells 0, 2, 4
-    // and 8 are in the lower one, and nearer than some it does hit.
-    const result = land(start(one), one, 6);
+    // and 8 are in the lower one. Once the Hammer beside it at 7 is full,
+    // a second attack goes on to 11 rather than through the wall to 2.
+    const result = landEach(start(one), one, [6, 6]);
     expect(result.roundWinner).toBe('demons');
     const hit = result.state.lastRound!.marks.map((mark) => mark.cell);
-    expect(hit).toEqual([7, 11]);
-    expect(hit.every((cell) => MOSHPIT_ONE_ROOMS[cell] === 1)).toBe(true);
+    expect(hit).toEqual([11, 11]);
+    expect(result.state.wounds[7]).toBe(2);
+    expect(result.state.wounds[2]).toBe(0);
   });
 
-  it('goes round everyone once before anyone twice, and passes over a cell that is full', () => {
-    // The King (7) at 5 against the demons' eight cells, three of which
-    // already carry both wounds: five can take one, so two take a second.
+  it('finishes with one cell before moving outward, and passes over a cell that is full', () => {
+    // The King (7) at 5. The demons beside him at 4 and 9, and the Imp at
+    // 0, already carry both wounds. Next out are 10, then 7 and 13, then 3.
     const hurt = withWounds(start(six), { 4: 2, 9: 2, 0: 2 });
-    const marks = land(hurt, six, 5).state.lastRound!.marks;
-    expect(marks).toHaveLength(7);
-    expect(marks.slice(0, 5).map((mark) => mark.wound)).toEqual([1, 1, 1, 1, 1]);
-    expect(marks.slice(5).map((mark) => mark.wound)).toEqual([2, 2]);
-    expect(new Set(marks.slice(0, 5).map((mark) => mark.cell)).size).toBe(5);
-    expect(marks.some((mark) => [4, 9, 0].includes(mark.cell))).toBe(false);
+    expect(land(hurt, six, 5).state.lastRound!.marks).toEqual([
+      { cell: 10, wound: 1 },
+      { cell: 10, wound: 2 },
+      { cell: 7, wound: 1 },
+      { cell: 7, wound: 2 },
+      { cell: 13, wound: 1 },
+      { cell: 13, wound: 2 },
+      { cell: 3, wound: 1 },
+    ]);
+  });
+
+  it('gives a cell with one wound just its second', () => {
+    // The Imp at 1 already has a wound: the Hammer at 2 finishes it, then
+    // puts both on the Imp at 3.
+    expect(land(withWounds(start(one), { 1: 1 }), one, 2).state.lastRound!.marks).toEqual([
+      { cell: 1, wound: 2 },
+      { cell: 3, wound: 1 },
+      { cell: 3, wound: 2 },
+    ]);
   });
 
   it('knocks nobody out until every cell in the room has both wounds', () => {
