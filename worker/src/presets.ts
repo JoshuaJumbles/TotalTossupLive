@@ -55,9 +55,16 @@ import { PORTAL_ARRANGEMENT } from './families/portalData';
 export interface ChannelPreset {
   nightsPerWeek: number;
   weeksPerSeason: number;
-  /** Rotated by Night number — see sheetForNight(). A single-entry array
-   * (today's behavior) just reuses that one Sheet for every Night. */
+  /** Rotated by Night number — see sheetForNight() — unless `shuffled`.
+   * A single-entry array (today's behavior) just reuses that one Sheet
+   * for every Night. */
   sheets: Sheet[];
+  /** true: Nights draw from the Sheets as a shuffled playlist instead of
+   * in the order listed -- every Sheet once before any repeats, carrying
+   * on through Weeks and Seasons. See playlist.ts. For a channel whose
+   * Sheets are a pool; left off where the order is the design, as with
+   * the main channel's escalating Battle Nights. */
+  shuffled?: boolean;
   phaseDurationsMs: Record<GamePhase, number>;
   /** true (main only): bootstrap and every completed Season roll straight
    * into the next season_launch, exactly like today. false: land in
@@ -1349,10 +1356,10 @@ function moshpitSheet(number: number, entities: MoshpitEntity[], rooms: number[]
   return { id, familyId: 'moshpit', name: `Moshpit ${number}`, style: 'moshpit', config };
 }
 
-/** A Night each, in the order the editor numbered them. Five are drawn
- * on the tall board, with fighters hanging over the top and bottom of
- * the grid; 12 and 16 are the grid alone, and 12 is the one with two
- * rooms. */
+/** Listed in the order the editor numbered them; the channel shuffles
+ * them (see MOSHPIT_PRESET). Five are drawn on the tall board, with
+ * fighters hanging over the top and bottom of the grid; 12 and 16 are
+ * the grid alone, and 12 is the one with two rooms. */
 export const MOSHPIT_SHEETS: Sheet[] = [
   moshpitSheet(8, MOSHPIT8_ENTITIES, MOSHPIT8_ROOMS),
   moshpitSheet(11, MOSHPIT11_ENTITIES, MOSHPIT11_ROOMS),
@@ -1364,10 +1371,13 @@ export const MOSHPIT_SHEETS: Sheet[] = [
 ];
 
 /** A preview channel for the Moshpit Family, the same shape as
- * Flashpoint's. */
+ * Flashpoint's, but played as a shuffled playlist (Joshua's call,
+ * 2026-12-28): the Sheets are a pool that keeps growing, with no Night
+ * any of them belongs to. */
 export const MOSHPIT_PRESET: ChannelPreset = {
   ...FLASHPOINT_PRESET,
   sheets: MOSHPIT_SHEETS,
+  shuffled: true,
 };
 
 // Validated once at module load (effectively "at boot", since this runs on
