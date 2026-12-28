@@ -8,6 +8,7 @@ import type {
   NotifyBudgetState,
   RecordLedger,
   SeasonSummary,
+  Sheet,
 } from '@total-tossup-live/shared';
 import {
   addPoints,
@@ -31,6 +32,7 @@ import { readRegistration, withDevice, withoutDevice } from './devices';
 import { randomBelow } from './entropy';
 import { deliver, sendsFor } from './sender';
 import { engineFor } from './families/registry';
+import { drawFromPlaylist } from './playlist';
 import { presetFor, sheetForNight, type ChannelPreset } from './presets';
 
 export interface Env {
@@ -51,6 +53,11 @@ export interface Env {
 
 const SNAPSHOT_KEY = 'snapshot';
 const PENDING_FACE_KEY = 'pendingFace';
+/** What is left of a shuffled channel's run through its Sheets, by Sheet
+ * id (see playlist.ts). Kept beside the snapshot rather than in it: it is
+ * the order of Nights nobody has seen yet, which is the coordinator's
+ * business in the way the pending face is. */
+const PLAYLIST_KEY = 'playlist';
 /** The Season-summary ring. Its own key on purpose: it is read by the
  * /recent route alone and must never be loaded, serialised or broadcast on
  * the per-flip path. See SeasonSummary in shared. */
@@ -109,14 +116,12 @@ function shuffleIndices(n: number): number[] {
 }
 
 /**
- * Everything that changes when a new Night begins: which Sheet plays (per-
- * Night rotation, see presets.ts), a fresh Family-engine Night state, and a
- * fresh unitCrossOrder shuffle sized to that Sheet's targetRoundPoints.
- * Called from ensureStarted() and every beginNextStep() case that starts a
- * new Night (night_won/week_won/season_won).
+ * Everything that changes when a new Night begins: which Sheet plays
+ * (chosen by ChannelDurableObject.beginNight), a fresh Family-engine
+ * Night state, and a fresh unitCrossOrder shuffle sized to that Sheet's
+ * targetRoundPoints.
  */
-function beginNight(preset: ChannelPreset, nightNumber: number) {
-  const sheet = sheetForNight(preset, nightNumber);
+function nightFor(sheet: Sheet) {
   // 'battle' is the only style with a *unit grid* to shuffle a cross-off
   // order for — the Teamwork styles and the plain 'simple' debug view have
   // no unit grid, and TeamworkSheetConfig doesn't even carry a
@@ -488,13 +493,31 @@ export class ChannelDurableObject implements DurableObject {
     }
   }
 
+  /**
+   * Starts a new Night on whichever Sheet is next: the one listed for
+   * that Night number, or on a shuffled channel the next in its playlist
+   * (see playlist.ts), whose remainder is stored for the Night after.
+   * Called from ensureStarted() and every beginNextStep() case that
+   * starts a new Night (night_won/week_won/season_won).
+   *
+   * `comingFrom` is the Sheet of the Night that just ended, which a
+   * fresh shuffle will not open with.
+   */
+  private async beginNight(preset: ChannelPreset, nightNumber: number, comingFrom: string | null) {
+    if (!preset.shuffled) return nightFor(sheetForNight(preset, nightNumber));
+    const stored = (await this.state.storage.get<string[]>(PLAYLIST_KEY)) ?? [];
+    const { sheet, remaining } = drawFromPlaylist(preset.sheets, stored, comingFrom, shuffleIndices);
+    await this.state.storage.put(PLAYLIST_KEY, remaining);
+    return nightFor(sheet);
+  }
+
   /** Lazily bootstraps a brand-new channel: Season 1, Week 1, Night 1, first flip pending. */
   private async ensureStarted(channelId: string): Promise<void> {
     const existing = await this.state.storage.get<ChannelSnapshot>(SNAPSHOT_KEY);
     if (existing) return;
 
     const preset = presetFor(channelId);
-    const night = beginNight(preset, 1);
+    const night = await this.beginNight(preset, 1, null);
     const initialPhase: GamePhase = preset.autoStart ? 'season_launch' : 'standby';
 
     const snapshot: ChannelSnapshot = {
@@ -632,13 +655,13 @@ export class ChannelDurableObject implements DurableObject {
    * season_won detours through Season Launch, and both of those launch
    * phases fall through into gameplay once their countdown ends. Every
    * case that starts a new Night (night_won/week_won/season_won) goes
-   * through beginNight() to pick that Night's Sheet from the rotation.
+   * through beginNight() to pick that Night's Sheet.
    */
   private async beginNextStep(snapshot: ChannelSnapshot): Promise<void> {
     const preset = presetFor(snapshot.channelId);
     let { seasonNumber, weekNumber, nightNumber, weekScore, seasonScore, completedWeeks, completedNights } =
       snapshot;
-    let night: ReturnType<typeof beginNight> | null = null;
+    let night: ReturnType<typeof nightFor> | null = null;
     let nightState = snapshot.nightState;
     let nextPhase: GamePhase;
 
@@ -649,7 +672,7 @@ export class ChannelDurableObject implements DurableObject {
         break;
       case 'night_won':
         nightNumber += 1;
-        night = beginNight(preset, nightNumber);
+        night = await this.beginNight(preset, nightNumber, snapshot.sheetId);
         nextPhase = 'flipping';
         break;
       case 'week_won':
@@ -657,7 +680,7 @@ export class ChannelDurableObject implements DurableObject {
         nightNumber = 1;
         weekScore = emptyScore();
         completedNights = [];
-        night = beginNight(preset, nightNumber);
+        night = await this.beginNight(preset, nightNumber, snapshot.sheetId);
         nextPhase = 'season_overview';
         break;
       case 'season_won':
@@ -668,7 +691,7 @@ export class ChannelDurableObject implements DurableObject {
         seasonScore = emptyScore();
         completedWeeks = [];
         completedNights = [];
-        night = beginNight(preset, nightNumber);
+        night = await this.beginNight(preset, nightNumber, snapshot.sheetId);
         // main rolls straight into the next season, same as always; a
         // non-autoStart channel (debug/battle) waits in standby instead of
         // looping unattended — this is the actual cost fix, not just the
