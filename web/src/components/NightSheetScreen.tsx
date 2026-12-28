@@ -42,6 +42,8 @@ import { CLAWBOSS_SHEET_ART } from '../lib/clawbossSheetArt'
 import { SPLITMIND_SHEET_ART } from '../lib/splitmindSheetArt'
 import { WARSPEECH_SHEET_ART } from '../lib/warspeechSheetArt'
 import { IncantationNightSheetScreen } from './IncantationNightSheetScreen'
+import { MoshpitNightSheetScreen } from './MoshpitNightSheetScreen'
+import { MOSHPIT_SHEET_ART } from '../lib/moshpitSheetArt'
 
 interface NightSheetScreenProps {
   snapshot: ChannelSnapshot
@@ -189,6 +191,14 @@ export function NightSheetScreen({ snapshot, progress }: NightSheetScreenProps) 
 
   if (snapshot.sheetStyle === 'warspeech') {
     return <IncantationNightSheetScreen snapshot={snapshot} art={WARSPEECH_SHEET_ART} />
+  }
+
+  // Every Moshpit Sheet shares the one style; its drawing goes by the
+  // Sheet's id. One this build has no drawing for (a Sheet added to the
+  // worker first) falls through to the message below.
+  const moshpitArt = snapshot.sheetStyle === 'moshpit' ? MOSHPIT_SHEET_ART[snapshot.sheetId] : undefined
+  if (moshpitArt) {
+    return <MoshpitNightSheetScreen snapshot={snapshot} art={moshpitArt} />
   }
 
   if (snapshot.familyId !== 'bestof') {

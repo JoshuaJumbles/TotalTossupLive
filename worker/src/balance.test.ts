@@ -89,7 +89,7 @@ describe('every Sheet', () => {
 
   it('is found, across every Family', () => {
     expect(new Set(sheets.map((sheet) => sheet.familyId))).toEqual(
-      new Set(['bestof', 'teamwork', 'trifecta', 'rpf', 'creation', 'flashpoint', 'maze', 'incantation']),
+      new Set(['bestof', 'teamwork', 'trifecta', 'rpf', 'creation', 'flashpoint', 'maze', 'incantation', 'moshpit']),
     );
     expect(new Set(sheets.map((sheet) => sheet.id)).size).toBe(sheets.length);
   });

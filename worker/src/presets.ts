@@ -1,4 +1,4 @@
-import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, MazeSheetConfig, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon, EscapeIcon, FloodIcon } from '@total-tossup-live/shared';
+import type { AmbushIcon, ArmWrestleIcon, BarricadeIcon, BombSquadIcon, CageIcon, CreationSheetConfig, DemonKingIcon, FamilyMagicIcon, FlashpointSheetConfig, JoustIcon, MazeSheetConfig, MoshpitEntity, MoshpitSheetConfig, FireShieldIcon, FirstAidIcon, HouseIcon, MechIcon, NightmareIcon, RoyaltyStrength, RpfSheetConfig, Side, TentaclePitIcon, BestOfSheetConfig, CloudFightIcon, GamePhase, InfernoIcon, KingHumanIcon, PortalIcon, RiverSharkIcon, RooftopIcon, Sheet, TeamworkSheetConfig, TrifectaSheetConfig, TruckGunnerIcon, EscapeIcon, FloodIcon } from '@total-tossup-live/shared';
 import { isValidContainerSize, PHASE_DURATIONS_MS } from '@total-tossup-live/shared';
 import { KINGHUMAN_ARRANGEMENT, KINGHUMAN_TARGETS } from './families/kingHumanData';
 import { AMBUSH_ARRANGEMENT, AMBUSH_TARGETS } from './families/ambushData';
@@ -26,6 +26,14 @@ import {
 } from './families/truckGunnerData';
 import { assertFlashpointSheet } from './families/flashpoint';
 import { assertMazeSheet } from './families/maze';
+import { assertMoshpitSheet } from './families/moshpit';
+import { MOSHPIT8_ENTITIES, MOSHPIT8_ROOMS } from './families/moshpit8Data';
+import { MOSHPIT11_ENTITIES, MOSHPIT11_ROOMS } from './families/moshpit11Data';
+import { MOSHPIT12_ENTITIES, MOSHPIT12_ROOMS } from './families/moshpit12Data';
+import { MOSHPIT13_ENTITIES, MOSHPIT13_ROOMS } from './families/moshpit13Data';
+import { MOSHPIT14_ENTITIES, MOSHPIT14_ROOMS } from './families/moshpit14Data';
+import { MOSHPIT15_ENTITIES, MOSHPIT15_ROOMS } from './families/moshpit15Data';
+import { MOSHPIT16_ENTITIES, MOSHPIT16_ROOMS } from './families/moshpit16Data';
 import { FIRESTORM_MARKS, FIRESTORM_TARGET } from './families/firestormData';
 import { CLAWBOSS_MARKS, CLAWBOSS_TARGET } from './families/clawBossData';
 import { BARRICADE_ARRANGEMENT } from './families/barricadeData';
@@ -1320,6 +1328,48 @@ export const INCANTATION_PRESET: ChannelPreset = {
   sheets: INCANTATION_SHEETS,
 };
 
+/* ---------------------------------------------------------------------
+ * Moshpit
+ * ------------------------------------------------------------------ */
+
+/**
+ * A Moshpit Sheet, from what web/scripts/prep-moshpit-assets.mjs wrote
+ * for it. `number` is the one Joshua's sheet editor gave it, which is all
+ * the name a Sheet has until he gives it a better one.
+ *
+ * Every Sheet ends on its first knockout (Joshua's call, 2026-12-26), and
+ * is drawn to be even at that: the count is the dial that was left alone.
+ */
+function moshpitSheet(number: number, entities: MoshpitEntity[], rooms: number[]): Sheet {
+  const id = `moshpit-${number}`;
+  const config: MoshpitSheetConfig = { familyId: 'moshpit', entities, rooms, knockoutsToLose: 1 };
+  // Checked here, as the Sheet is built, like the other Families' are at
+  // module load.
+  assertMoshpitSheet(id, config);
+  return { id, familyId: 'moshpit', name: `Moshpit ${number}`, style: 'moshpit', config };
+}
+
+/** A Night each, in the order the editor numbered them. Five are drawn
+ * on the tall board, with fighters hanging over the top and bottom of
+ * the grid; 12 and 16 are the grid alone, and 12 is the one with two
+ * rooms. */
+export const MOSHPIT_SHEETS: Sheet[] = [
+  moshpitSheet(8, MOSHPIT8_ENTITIES, MOSHPIT8_ROOMS),
+  moshpitSheet(11, MOSHPIT11_ENTITIES, MOSHPIT11_ROOMS),
+  moshpitSheet(12, MOSHPIT12_ENTITIES, MOSHPIT12_ROOMS),
+  moshpitSheet(13, MOSHPIT13_ENTITIES, MOSHPIT13_ROOMS),
+  moshpitSheet(14, MOSHPIT14_ENTITIES, MOSHPIT14_ROOMS),
+  moshpitSheet(15, MOSHPIT15_ENTITIES, MOSHPIT15_ROOMS),
+  moshpitSheet(16, MOSHPIT16_ENTITIES, MOSHPIT16_ROOMS),
+];
+
+/** A preview channel for the Moshpit Family, the same shape as
+ * Flashpoint's. */
+export const MOSHPIT_PRESET: ChannelPreset = {
+  ...FLASHPOINT_PRESET,
+  sheets: MOSHPIT_SHEETS,
+};
+
 // Validated once at module load (effectively "at boot", since this runs on
 // first import) rather than per-DO-instance-construction — these are fixed
 // constants, not something that varies at runtime.
@@ -1339,6 +1389,7 @@ for (const [name, preset] of Object.entries({
   FLASHPOINT_PRESET,
   MAZE_PRESET,
   INCANTATION_PRESET,
+  MOSHPIT_PRESET,
 })) {
   if (!isValidContainerSize(preset.nightsPerWeek) || !isValidContainerSize(preset.weeksPerSeason)) {
     throw new Error(
@@ -1369,6 +1420,7 @@ const PRESETS_BY_CHANNEL: Record<string, ChannelPreset> = {
   flashpoint: FLASHPOINT_PRESET,
   maze: MAZE_PRESET,
   incantation: INCANTATION_PRESET,
+  moshpit: MOSHPIT_PRESET,
 };
 
 export function presetFor(channelId: string): ChannelPreset {
