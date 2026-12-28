@@ -173,6 +173,9 @@ struct CoinSlot: View {
             if let face {
                 Text(face.letter)
                     .font(.system(.subheadline, design: .rounded).weight(.black))
+                    // Named, not left to the system: on a phone in dark
+                    // mode the default is white, on a white coin.
+                    .foregroundStyle(Palette.fg)
             }
         }
         .frame(width: 34, height: 34)
