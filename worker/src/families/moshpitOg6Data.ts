@@ -1,11 +1,11 @@
-// Written by web/scripts/prep-moshpit-assets.mjs from OGSheet6.json, a
-// sheet exported from the Moshpit sheet editor. Change the sheet there and
-// run the script again rather than editing this.
+// Written by web/scripts/prep-moshpit-assets.mjs from "OGSheet6", a sheet
+// exported from the Moshpit sheet editor. Change the sheet there and run the
+// script again rather than editing this.
 
 import type { MoshpitEntity } from '@total-tossup-live/shared';
 
 /** Every fighter on the Sheet, in reading order from its top left. */
-export const MOSHPIT_SIX_ENTITIES: MoshpitEntity[] = [
+export const MOSHPIT_OG6_ENTITIES: MoshpitEntity[] = [
   { name: 'Unarmed', side: 'humans', strength: 1, cells: [12] },
   { name: 'Behemoth', side: 'demons', strength: 6, cells: [9, 10, 13, 14] },
   { name: 'Bomber', side: 'humans', strength: 5, cells: [15] },
@@ -19,7 +19,7 @@ export const MOSHPIT_SIX_ENTITIES: MoshpitEntity[] = [
 ];
 
 /** The room each cell is in, by cell number: the bottom row first. */
-export const MOSHPIT_SIX_ROOMS = [
+export const MOSHPIT_OG6_ROOMS = [
   0, 0, 0, 0,
   0, 0, 0, 0,
   0, 0, 0, 0,

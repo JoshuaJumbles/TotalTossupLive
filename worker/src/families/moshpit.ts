@@ -1,18 +1,18 @@
 import type {
   CoinFace,
-  MoshpitEntity,
   MoshpitMark,
   MoshpitNightState,
   MoshpitSheetConfig,
+  MoshpitSquare,
   Side,
 } from '@total-tossup-live/shared';
 import {
   MOSHPIT_CELLS,
+  MOSHPIT_GRID_SIZE,
   MOSHPIT_KNOCKOUT,
   MOSHPIT_WOUNDS,
   moshpitCell,
-  moshpitColumn,
-  moshpitRow,
+  moshpitSquares,
 } from '@total-tossup-live/shared';
 import type { FamilyEngine } from './types';
 
@@ -36,28 +36,25 @@ function flipWinnerForFace(face: CoinFace): Side {
   return face === 'heads' ? 'humans' : 'demons';
 }
 
-/** Who stands on each cell, by cell number. */
-function standing(config: MoshpitSheetConfig): MoshpitEntity[] {
-  const cells: MoshpitEntity[] = [];
-  for (const entity of config.entities) {
-    for (const cell of entity.cells) cells[cell] = entity;
-  }
-  return cells;
+/** The room a square is in. One hanging off the grid has no room of its
+ * own: it shares the room the rest of its fighter stands in. */
+function roomOf(config: MoshpitSheetConfig, squares: MoshpitSquare[], square: number): number {
+  return config.rooms[squares[square].onGrid ? square : config.entities[squares[square].entity].cells[0]];
 }
 
-/** How far apart two cells are, for "nearest": the square of the straight
- * line between them, which sorts the same as the line itself. */
-function distance(a: number, b: number): number {
-  return (moshpitRow(a) - moshpitRow(b)) ** 2 + (moshpitColumn(a) - moshpitColumn(b)) ** 2;
+/** How far apart two squares are, for "nearest": the square of the
+ * straight line between them, which sorts the same as the line itself. */
+function distance(a: MoshpitSquare, b: MoshpitSquare): number {
+  return (a.row - b.row) ** 2 + (a.column - b.column) ** 2;
 }
 
-/** The first of `cells` by a list of measures, each breaking the ties
+/** The first of `squares` by a list of measures, each breaking the ties
  * the one before it leaves. */
-function first(cells: number[], ...measures: ((cell: number) => number)[]): number {
-  return cells.reduce((best, cell) => {
+function first(squares: number[], ...measures: ((square: number) => number)[]): number {
+  return squares.reduce((best, square) => {
     for (const measure of measures) {
-      const difference = measure(cell) - measure(best);
-      if (difference !== 0) return difference < 0 ? cell : best;
+      const difference = measure(square) - measure(best);
+      if (difference !== 0) return difference < 0 ? square : best;
     }
     return best;
   });
@@ -68,23 +65,26 @@ function first(cells: number[], ...measures: ((cell: number) => number)[]): numb
  * a grid and the flips pick who attacks (see shared/family.ts's
  * MoshpitSheetConfig for the rules).
  *
- * What the rules leave open is which cell a wound lands on, and that is
+ * What the rules leave open is which square a wound lands on, and that is
  * free to choose: the odds depend only on how many marks each side has
  * taken in each room, never on where they sit. So it is chosen for the
  * picture. An attack works outward from the cell the flips landed on:
- * both wounds on the nearest cell that can take them, then on the next
+ * both wounds on the nearest square that can take them, then on the next
  * nearest (Joshua's call, 2026-12-26: finish with one before moving on).
- * When every cell the other side has in the room carries both its wounds,
- * each further mark is a knockout, weakest fighter first and nearest
- * among equals.
+ * When every square the other side has in the room carries both its
+ * wounds, each further mark is a knockout: weakest fighter first, then a
+ * square off the grid before one on it (nothing lands there, so losing
+ * it costs nothing else, which is how Joshua's sheet editor counts it),
+ * then nearest.
  */
 export const moshpitEngine: FamilyEngine<MoshpitNightState, MoshpitSheetConfig> = {
-  initNight(_config, shuffle) {
+  initNight(config, shuffle) {
+    const count = moshpitSquares(config.entities).length;
     return {
       familyId: 'moshpit',
       currentRound: { roundIndex: 0, flips: [] },
-      wounds: Array.from({ length: MOSHPIT_CELLS }, () => 0),
-      tieBreak: shuffle(MOSHPIT_CELLS),
+      wounds: Array.from({ length: count }, () => 0),
+      tieBreak: shuffle(count),
       lastRound: null,
     };
   },
@@ -108,40 +108,42 @@ export const moshpitEngine: FamilyEngine<MoshpitNightState, MoshpitSheetConfig> 
     // here once its face is revealed), so this cast is safe.
     const faces = flips.map((f) => f.face) as [CoinFace, CoinFace, CoinFace, CoinFace];
     const landed = moshpitCell(faces);
-    const cells = standing(config);
+    const squares = moshpitSquares(config.entities);
+    const entityOf = (square: number) => config.entities[squares[square].entity];
     const wounds = [...state.wounds];
-    const isOut = (cell: number) => wounds[cell] >= MOSHPIT_KNOCKOUT;
+    const isOut = (square: number) => wounds[square] >= MOSHPIT_KNOCKOUT;
 
     const landedOut = isOut(landed);
-    const side = landedOut ? other(cells[landed].side) : cells[landed].side;
-    const strength = landedOut ? KNOCKED_OUT_STRENGTH : cells[landed].strength;
+    const side = landedOut ? other(entityOf(landed).side) : entityOf(landed).side;
+    const strength = landedOut ? KNOCKED_OUT_STRENGTH : entityOf(landed).strength;
 
     const defender = other(side);
-    const theirs = cells.flatMap((entity, cell) => (entity.side === defender ? [cell] : []));
-    const inRoom = theirs.filter((cell) => config.rooms[cell] === config.rooms[landed]);
+    const theirs = squares.flatMap((_, square) => (entityOf(square).side === defender ? [square] : []));
+    const room = roomOf(config, squares, landed);
+    const inRoom = theirs.filter((square) => roomOf(config, squares, square) === room);
     const knockedOut = () => theirs.filter(isOut).length;
 
-    const nearest = (cell: number) => distance(cell, landed);
-    const rank = (cell: number) => state.tieBreak[cell];
+    const nearest = (square: number) => distance(squares[square], squares[landed]);
+    const rank = (square: number) => state.tieBreak[square];
 
     const marks: MoshpitMark[] = [];
     let won = false;
     for (let mark = 0; mark < strength && !won; mark++) {
-      const up = inRoom.filter((cell) => !isOut(cell));
+      const up = inRoom.filter((square) => !isOut(square));
       // Nobody left to hit: the rest of the attack is wasted. A Sheet
       // that passes assertMoshpitSheet ends before this can happen.
       if (up.length === 0) break;
 
-      const canTakeWound = up.filter((cell) => wounds[cell] < MOSHPIT_WOUNDS);
-      // The nearest cell stays the nearest until it is full, so it takes
-      // its second wound before the attack moves on.
+      const canTakeWound = up.filter((square) => wounds[square] < MOSHPIT_WOUNDS);
+      // The nearest square stays the nearest until it is full, so it
+      // takes its second wound before the attack moves on.
       const target =
         canTakeWound.length > 0
           ? first(canTakeWound, nearest, rank)
-          : first(up, (cell) => cells[cell].strength, nearest, rank);
+          : first(up, (square) => entityOf(square).strength, (square) => (squares[square].onGrid ? 1 : 0), nearest, rank);
 
       wounds[target]++;
-      marks.push({ cell: target, wound: wounds[target] });
+      marks.push({ square: target, wound: wounds[target] });
       won = knockedOut() >= config.knockoutsToLose;
     }
 
@@ -175,15 +177,17 @@ export const moshpitEngine: FamilyEngine<MoshpitNightState, MoshpitSheetConfig> 
  * A Moshpit Sheet's invariants, checked when its config is built.
  *
  * The structural ones the engine relies on: the fighters cover all
- * sixteen cells once each, every cell is in a room, and strengths are
- * whole and positive.
+ * sixteen cells once each, every fighter has a cell on the grid, any
+ * squares it has hanging over the edge really are off the grid and no
+ * two share a place, every cell is in a room, and strengths are whole
+ * and positive.
  *
  * And the one that makes sure a Night ends. A side can only be marked in
- * a room where it has cells standing, so if a side could lose every cell
- * it has in a room without losing the Night, both sides could empty a
- * room of each other and leave nothing for anyone to hit. That needs
- * every room to hold at least `knockoutsToLose` cells of each side: then
- * emptying a room is already enough to lose.
+ * a room where it has squares standing, so if a side could lose every
+ * square it has in a room without losing the Night, both sides could
+ * empty a room of each other and leave nothing for anyone to hit. That
+ * needs every room to hold at least `knockoutsToLose` squares of each
+ * side: then emptying a room is already enough to lose.
  *
  * Deliberately NOT checked: which strengths a side holds, or that the
  * two sides add up alike. Those are for the sheet editor and the balance
@@ -195,6 +199,7 @@ export function assertMoshpitSheet(id: string, config: MoshpitSheetConfig): void
   };
 
   const covered = new Set<number>();
+  const hanging = new Set<string>();
   for (const entity of config.entities) {
     if (!Number.isInteger(entity.strength) || entity.strength < 1) {
       fail(`has ${entity.name} with a strength of ${entity.strength}`);
@@ -205,6 +210,15 @@ export function assertMoshpitSheet(id: string, config: MoshpitSheetConfig): void
       if (covered.has(cell)) fail(`has two fighters on cell ${cell}`);
       covered.add(cell);
     }
+    for (const { row, column } of entity.overhang ?? []) {
+      const onGrid = [row, column].every((n) => n >= 0 && n < MOSHPIT_GRID_SIZE);
+      if (!Number.isInteger(row) || !Number.isInteger(column) || onGrid) {
+        fail(`has ${entity.name} hanging over the edge at row ${row}, column ${column}, which is not off the grid`);
+      }
+      const place = `${row},${column}`;
+      if (hanging.has(place)) fail(`has two fighters hanging over the edge at row ${row}, column ${column}`);
+      hanging.add(place);
+    }
   }
   if (covered.size !== MOSHPIT_CELLS) fail(`fills ${covered.size} cells -- every one of the ${MOSHPIT_CELLS} needs a fighter`);
 
@@ -214,13 +228,15 @@ export function assertMoshpitSheet(id: string, config: MoshpitSheetConfig): void
   if (!Number.isInteger(config.knockoutsToLose) || config.knockoutsToLose < 1) {
     fail(`ends on ${config.knockoutsToLose} knockouts`);
   }
-  const cells = standing(config);
+  const squares = moshpitSquares(config.entities);
   for (const room of new Set(config.rooms)) {
     for (const side of ['humans', 'demons'] as const) {
-      const count = cells.filter((entity, cell) => entity.side === side && config.rooms[cell] === room).length;
+      const count = squares.filter(
+        (square, index) => config.entities[square.entity].side === side && roomOf(config, squares, index) === room,
+      ).length;
       if (count < config.knockoutsToLose) {
         fail(
-          `has ${count} ${side} cells in room ${room} but ends on ${config.knockoutsToLose} knockouts -- a room could empty with the Night still going, and then it might never end`,
+          `has ${count} ${side} squares in room ${room} but ends on ${config.knockoutsToLose} knockouts -- a room could empty with the Night still going, and then it might never end`,
         );
       }
     }

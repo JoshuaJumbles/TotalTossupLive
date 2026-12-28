@@ -26,6 +26,7 @@
  */
 
 import type { CoinFace, Sheet, SheetConfig } from '@total-tossup-live/shared';
+import { moshpitSquares } from '@total-tossup-live/shared';
 import { engineFor } from './families/registry';
 import type { FamilyEngine } from './families/types';
 import { channelDirectory, presetFor } from './presets';
@@ -64,17 +65,16 @@ export const POSITION_KEYS: Record<string, (state: any, config: any) => string> 
   flashpoint: (s) => `${s.marked.humans},${s.marked.demons},${[...s.unlocked].sort().join('+')}`,
   maze: (s) => `${s.points.humans},${s.points.demons}`,
   incantation: (s) => `${s.filled.humans},${s.filled.demons}`,
-  // Marks taken by each side in each room. Which cells carry them is the
-  // engine's choice and changes nothing: a room's wounds all land before
-  // its first knockout, and knockouts go weakest first.
+  // Marks taken by each side in each room. Which squares carry them is
+  // the engine's choice and changes nothing: a room's wounds all land
+  // before its first knockout, and knockouts go in a fixed order.
   moshpit: (s, config) => {
     const taken = new Map<string, number>();
-    for (const entity of config.entities) {
-      for (const cell of entity.cells) {
-        const where = `${config.rooms[cell]}${entity.side}`;
-        taken.set(where, (taken.get(where) ?? 0) + s.wounds[cell]);
-      }
-    }
+    moshpitSquares(config.entities).forEach((square, index) => {
+      const entity = config.entities[square.entity];
+      const where = `${config.rooms[square.onGrid ? index : entity.cells[0]]}${entity.side}`;
+      taken.set(where, (taken.get(where) ?? 0) + s.wounds[index]);
+    });
     return [...taken.entries()].sort().join('|');
   },
 };

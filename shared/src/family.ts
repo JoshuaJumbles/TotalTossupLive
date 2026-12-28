@@ -597,6 +597,12 @@ export interface MoshpitEntity {
    * is hit and knocked out by itself, and it attacks at its full strength
    * from any of them that is still standing. */
   cells: number[];
+  /** Squares of it that hang over the edge of the grid, on a Sheet drawn
+   * with room round it: by row and column as the grid counts them, so a
+   * row of -1 is just below the bottom row and 4 just above the top.
+   * They are hit and knocked out like its cells, in the same room, but
+   * no flips land there. Left out when it stands wholly on the grid. */
+  overhang?: { row: number; column: number }[];
 }
 
 /**
@@ -605,13 +611,15 @@ export interface MoshpitEntity {
  *
  * A round is four flips landing on one cell (see moshpit.ts's
  * moshpitCell). Whoever stands there attacks: it makes as many marks as
- * its strength on the other side's cells in the same room. A cell takes
- * two wounds and is knocked out by the third mark, but nobody in a room
- * is knocked out until every one of that side's cells there has both its
- * wounds; then they go weakest first. A knocked-out cell still gets
- * landed on, and then it is a one-mark attack for the other side.
+ * its strength on the other side's squares in the same room. A square is
+ * a cell, or a part of a big fighter that hangs over the grid's edge
+ * (see moshpit.ts's moshpitSquares). It takes two wounds and is knocked
+ * out by the third mark, but nobody in a room is knocked out until every
+ * one of that side's squares there has both its wounds; then they go
+ * weakest first. A knocked-out cell still gets landed on, and then it is
+ * a one-mark attack for the other side.
  *
- * A side loses the Night when `knockoutsToLose` of its cells are out.
+ * A side loses the Night when `knockoutsToLose` of its squares are out.
  */
 export interface MoshpitSheetConfig extends SheetConfig {
   familyId: 'moshpit';
@@ -621,16 +629,16 @@ export interface MoshpitSheetConfig extends SheetConfig {
   /** The room each of the sixteen cells is in, by cell number. Rooms are
    * numbered from 0, and a Sheet with no walls is one room. */
   rooms: number[];
-  /** Knocked-out cells that lose a side the Night. 1 makes the first
+  /** Knocked-out squares that lose a side the Night. 1 makes the first
    * knockout the end of it. */
   knockoutsToLose: number;
 }
 
 /** One mark of an attack. */
 export interface MoshpitMark {
-  /** The cell it landed on. */
-  cell: number;
-  /** Which of that cell's marks it is: 1 or 2 for a wound, 3 for the
+  /** The square it landed on, as moshpitSquares numbers them. */
+  square: number;
+  /** Which of that square's marks it is: 1 or 2 for a wound, 3 for the
    * knockout. */
   wound: number;
 }
@@ -639,10 +647,10 @@ export interface MoshpitNightState {
   familyId: 'moshpit';
   /** Four flips a round. */
   currentRound: { roundIndex: number; flips: Flip[] };
-  /** Marks on each of the sixteen cells, by cell number: 0 to 2 wounds,
-   * or 3 for knocked out. */
+  /** Marks on each square, as moshpitSquares numbers them (the sixteen
+   * cells first): 0 to 2 wounds, or 3 for knocked out. */
   wounds: number[];
-  /** A rank for each cell, drawn once when the Night begins, that settles
+  /** A rank for each square, drawn once when the Night begins, that settles
    * who is hit first when the rules have no preference. Fixed for the
    * Night so the engine stays a pure function of its inputs. */
   tieBreak: number[];
@@ -665,7 +673,9 @@ export interface MoshpitNightState {
  * bundle) -- this is the dispatch key, not the theme/art itself.
  * 'kinghuman' is the Trifecta Family's own first Sheet, currently on a
  * numbers-only view until its art lands. More styles arrive as more
- * visually-distinct Sheets do. */
+ * visually-distinct Sheets do. 'moshpit' is every Moshpit Sheet: they
+ * share one screen and differ only in a drawing, which a client picks by
+ * the Sheet's id rather than by a style each. */
 export type SheetStyle =
   | 'simple'
   | 'battle'
@@ -699,7 +709,8 @@ export type SheetStyle =
   | 'carchase'
   | 'clawboss'
   | 'splitmind'
-  | 'warspeech';
+  | 'warspeech'
+  | 'moshpit';
 
 export interface Sheet {
   id: string;
