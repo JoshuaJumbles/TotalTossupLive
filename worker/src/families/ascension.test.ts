@@ -8,7 +8,7 @@ import {
   ascensionPairSlot,
   walkAscension,
 } from '@total-tossup-live/shared';
-import { agrees, exactBalance, POSITION_KEYS, sampleBalance } from '../balance';
+import { agrees, exactBalance, leanPoints, MAX_LEAN_POINTS, POSITION_KEYS, sampleBalance } from '../balance';
 import { ascensionEngine, assertAscensionSheet } from './ascension';
 import { ASCENSION_CASTLE_ICONS, ASCENSION_CASTLE_NODES } from './ascensionCastleData';
 import { ASCENSION_GIANT_ICONS, ASCENSION_GIANT_NODES } from './ascensionGiantData';
@@ -28,7 +28,7 @@ const castle = sheet(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.short);
 const portal = sheet(ASCENSION_PORTAL_NODES, ASCENSION_PORTAL_ICONS.short);
 const giant = sheet(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS.short);
 
-/** Joshua's three sheets, each with both bars he drew for it. */
+/** Joshua's three sheets, each with both its bars. */
 const DRAWN: [string, AscensionSheetConfig][] = [
   ['castle, short bars', castle],
   ['castle, long bars', sheet(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.long)],
@@ -216,14 +216,14 @@ describe('ascensionEngine', () => {
   });
 
   it('ends the Night when a bar runs out, and a big result just finishes it', () => {
-    // Seven of the humans' eight, then a two against the one that is left.
+    // Two of the humans' seven, then a seven against the five that are left.
     const last = playRounds(castle, [
-      [H, H, T, H, T],
       [T, T, T, T],
+      [H, H, T, H, T],
     ]);
     expect(last.nightWinner).toBe('demons');
-    expect(last.state.crossed).toEqual({ humans: 8, demons: 0 });
-    expect(last.state.lastRound).toMatchObject({ points: 2, from: 7, marks: 1 });
+    expect(last.state.crossed).toEqual({ humans: 7, demons: 0 });
+    expect(last.state.lastRound).toMatchObject({ points: 7, from: 2, marks: 5 });
   });
 
   it('gives the Night to the humans on the third gem', () => {
@@ -343,15 +343,23 @@ describe("Joshua's three sheets", () => {
     }
   });
 
-  // As drawn, the other two lean, and by more than a channel's Sheets are
-  // allowed (see balance.ts's MAX_LEAN_POINTS). Held here so the figures
-  // Joshua was given stay true until the bars are settled.
-  it('castle and giant lean as reported, with the bars as drawn', () => {
-    const humans = (config: AscensionSheetConfig) => exactBalance(ascensionEngine, config, POSITION_KEYS.ascension).humans;
-    expect(humans(castle)).toBeCloseTo(0.561, 3);
-    expect(humans(giant)).toBeCloseTo(0.371, 3);
-    // One icon off the long bar brings each inside the limit.
-    expect(humans(sheet(ASCENSION_CASTLE_NODES, { humans: 7, demons: 3 }))).toBeCloseTo(0.537, 3);
-    expect(humans(sheet(ASCENSION_GIANT_NODES, { humans: 3, demons: 7 }))).toBeCloseTo(0.463, 3);
+  // The other two lean a little whichever nearby lengths their bars are
+  // cut to. These are the ones Joshua settled on (see the data files),
+  // held here so a change to a graph or a bar shows what it did.
+  it('castle and giant sit inside the accepted lean, with either bar', () => {
+    const humans = (nodes: Record<string, AscensionNode>, icons: Record<Side, number>) =>
+      exactBalance(ascensionEngine, sheet(nodes, icons), POSITION_KEYS.ascension).humans;
+    expect(humans(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.short)).toBeCloseTo(0.537, 3);
+    expect(humans(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.long)).toBeCloseTo(0.514, 3);
+    expect(humans(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS.short)).toBeCloseTo(0.463, 3);
+    expect(humans(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS.long)).toBeCloseTo(0.486, 3);
+    for (const [nodes, bars] of [
+      [ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS],
+      [ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS],
+    ] as const) {
+      for (const icons of Object.values(bars)) {
+        expect(leanPoints(humans(nodes, icons))).toBeLessThanOrEqual(MAX_LEAN_POINTS);
+      }
+    }
   });
 });

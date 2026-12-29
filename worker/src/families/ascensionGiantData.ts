@@ -24,8 +24,14 @@ export const ASCENSION_GIANT_NODES: Record<string, AscensionNode> = {
   'bottom-burst': { kind: 'result', side: 'demons', points: 1 },
 };
 
-/** The two bars Joshua drew for it. The short one is the one played. */
+/**
+ * Its two bars. The short one is the one played.
+ *
+ * Joshua drew 3 against 9 and 6 against 18, which gave the humans 37% of
+ * Nights. These are the nearest lengths inside the accepted lean (his
+ * call, 2026-12-28): 46.3% and 48.6%.
+ */
 export const ASCENSION_GIANT_ICONS: Record<'short' | 'long', Record<Side, number>> = {
-  short: { humans: 3, demons: 9 },
-  long: { humans: 6, demons: 18 },
+  short: { humans: 3, demons: 7 },
+  long: { humans: 6, demons: 15 },
 };

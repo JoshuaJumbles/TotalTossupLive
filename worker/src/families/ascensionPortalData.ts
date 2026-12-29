@@ -27,7 +27,7 @@ export const ASCENSION_PORTAL_NODES: Record<string, AscensionNode> = {
   'tentacle-monster': { kind: 'result', side: 'demons', points: 1 },
 };
 
-/** The two bars Joshua drew for it. The short one is the one played. */
+/** Its two bars, as Joshua drew them. The short one is the one played. */
 export const ASCENSION_PORTAL_ICONS: Record<'short' | 'long', Record<Side, number>> = {
   short: { humans: 4, demons: 4 },
   long: { humans: 8, demons: 8 },

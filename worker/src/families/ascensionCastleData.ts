@@ -25,8 +25,14 @@ export const ASCENSION_CASTLE_NODES: Record<string, AscensionNode> = {
   skull: { kind: 'result', side: 'demons', points: 7 },
 };
 
-/** The two bars Joshua drew for it. The short one is the one played. */
+/**
+ * Its two bars. The short one is the one played.
+ *
+ * Joshua drew 8 against 3 and 16 against 6, which gave the humans 56% of
+ * Nights. These are the nearest lengths inside the accepted lean (his
+ * call, 2026-12-28): 53.7% and 51.4%.
+ */
 export const ASCENSION_CASTLE_ICONS: Record<'short' | 'long', Record<Side, number>> = {
-  short: { humans: 8, demons: 3 },
-  long: { humans: 16, demons: 6 },
+  short: { humans: 7, demons: 3 },
+  long: { humans: 15, demons: 6 },
 };
