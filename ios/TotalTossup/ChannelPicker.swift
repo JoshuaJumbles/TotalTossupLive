@@ -47,6 +47,11 @@ private var drawableStyles: Set<String> {
         // unit counts, and Rock Paper Flipper has one ring whose cast
         // arrives in the Sheet's own config.
         .union(["battle", "rpf"])
+        // Every Moshpit Sheet shares the one style, and its art goes by
+        // Sheet id, which a channel's listing does not carry. So this
+        // says the app draws Moshpit, not that it has every Sheet: one
+        // added since this build shows the scoreboard for its Night.
+        .union(MoshpitSheetArt.all.isEmpty ? [] : ["moshpit"])
 }
 
 @MainActor

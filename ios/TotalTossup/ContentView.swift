@@ -209,6 +209,15 @@ struct ContentView: View {
                     } else if let night = snapshot.incantationNight,
                               let art = IncantationSheetArt.forStyle(snapshot.sheetStyle) {
                         IncantationSheet(snapshot: snapshot, night: night, art: art)
+                    } else if let night = snapshot.moshpitNight,
+                              let sheet = snapshot.moshpitSheet,
+                              let art = MoshpitSheetArt.forSheet(snapshot.sheetId),
+                              let board = MoshpitBoard(config: sheet, art: art) {
+                        // Moshpit's Sheets share one style and are told
+                        // apart by id, so that is what the art goes by. A
+                        // Sheet added to the coordinator since this build
+                        // falls through to the scoreboard.
+                        MoshpitSheet(snapshot: snapshot, night: night, config: sheet, board: board)
                     }
                     PhaseCard(snapshot: snapshot)
                     scores(snapshot)
