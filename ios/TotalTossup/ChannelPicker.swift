@@ -120,6 +120,9 @@ struct ChannelPicker: View {
             }
         }
         .background(Palette.bg)
+        // A sheet is its own page, so it names the ink again: see
+        // ContentView.
+        .foregroundStyle(Palette.fg)
         .task { await store.load() }
     }
 

@@ -83,6 +83,10 @@ struct ContentView: View {
                 }
             }
         }
+        // The page's ink. Text that names no colour of its own would
+        // otherwise take the system's, which is white on a phone in dark
+        // mode, on this app's white page.
+        .foregroundStyle(Palette.fg)
         .animation(.easeOut(duration: 0.2), value: away.digest != nil)
         .animation(.easeOut(duration: 0.2), value: offerNotifications)
         .sheet(isPresented: $showingHistory) {

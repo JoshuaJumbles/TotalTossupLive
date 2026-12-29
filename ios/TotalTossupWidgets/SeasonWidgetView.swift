@@ -111,6 +111,9 @@ struct SeasonWidgetView: View {
     private var unavailable: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("TOTAL TOSSUP").font(.system(size: 12, weight: .black, design: .rounded))
+                // Named: the widget's page is white whatever the phone's
+                // appearance, and the system's own ink is not.
+                .foregroundStyle(Palette.fg)
             Text("Couldn't reach the broadcast")
                 .font(.system(size: 10)).foregroundStyle(Palette.fg.opacity(0.5))
         }
