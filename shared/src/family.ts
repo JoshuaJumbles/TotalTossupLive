@@ -664,6 +664,60 @@ export interface MoshpitNightState {
   lastRound: { cell: number; side: Side; strength: number; marks: MoshpitMark[] } | null;
 }
 
+/* ---------------------------------------------------------------------
+ * Ascension
+ * ------------------------------------------------------------------ */
+
+/**
+ * One panel of an Ascension Sheet, and where the flips lead from it.
+ *
+ * A fork is left on a pair of flips, read as a height: two heads take its
+ * `high` edge, two tails its `low`, one of each its `mid`. A tie is left
+ * on one flip, heads for `high`. A result ends the round: `points` for
+ * `side`. Edges name the panel they lead to.
+ */
+export type AscensionNode =
+  | { kind: 'fork'; high: string; mid: string; low: string }
+  | { kind: 'tie'; high: string; low: string }
+  | { kind: 'result'; side: Side; points: number };
+
+/**
+ * The Ascension Family: one traveller crosses a scene drawn as panels
+ * joined by arrows, and where they end up scores.
+ *
+ * A round starts on the `start` panel and follows the flips from panel to
+ * panel (see ascension.ts's walkAscension) until it reaches a result. On
+ * every Sheet that is two pairs of flips, and a fifth flip when the second
+ * pair lands on a tie.
+ *
+ * Each side has a bar of icons. A result worth N to one side crosses N off
+ * the other side's bar, and a side with none left has lost the Night.
+ */
+export interface AscensionSheetConfig extends SheetConfig {
+  familyId: 'ascension';
+  /** Every panel, by a name the Sheet's art and marks share. */
+  nodes: Record<string, AscensionNode>;
+  /** The panel every round starts on. */
+  start: string;
+  /** How many icons each side's bar starts with. */
+  icons: Record<Side, number>;
+}
+
+export interface AscensionNightState {
+  familyId: 'ascension';
+  /** Four or five flips a round. */
+  currentRound: { roundIndex: number; flips: Flip[] };
+  /** How many of its own icons each side has had crossed off. */
+  crossed: Record<Side, number>;
+  /** What the round that just closed did, for the pause to draw: the
+   * panels the traveller crossed, start first and result last; the side
+   * that scored and what the result is worth; and the other side's bar,
+   * as how many icons were already crossed off it (`from`) and how many
+   * this round crossed (`marks`). `marks` is less than `points` when the
+   * bar ran out first. Null while a round is in progress. */
+  lastRound: { route: string[]; side: Side; points: number; from: number; marks: number } | null;
+}
+
 /** Which screen component renders a Night playing this Sheet. 'simple' is
  * the plain numeric debug view; 'battle' is the unit-grid + coin-row
  * visual; 'barricade', 'cloudfight', 'inferno', 'rooftop', 'rivershark',
@@ -745,7 +799,8 @@ export type NightState =
   | FlashpointNightState
   | MazeNightState
   | IncantationNightState
-  | MoshpitNightState;
+  | MoshpitNightState
+  | AscensionNightState;
 
 /* ---------------------------------------------------------------------
  * Rock Paper Flipper

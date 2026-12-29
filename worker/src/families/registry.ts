@@ -7,6 +7,7 @@ import { flashpointEngine } from './flashpoint';
 import { mazeEngine } from './maze';
 import { incantationEngine } from './incantation';
 import { moshpitEngine } from './moshpit';
+import { ascensionEngine } from './ascension';
 import type { FamilyEngine } from './types';
 
 /**
@@ -31,6 +32,7 @@ const FAMILY_ENGINES: Record<string, FamilyEngine<any, any>> = {
   maze: mazeEngine,
   incantation: incantationEngine,
   moshpit: moshpitEngine,
+  ascension: ascensionEngine,
 };
 
 export function engineFor(familyId: string): FamilyEngine<any, any> {
