@@ -27,8 +27,9 @@ export const ASCENSION_PORTAL_NODES: Record<string, AscensionNode> = {
   'tentacle-monster': { kind: 'result', side: 'demons', points: 1 },
 };
 
-/** Its two bars, as Joshua drew them. The short one is the one played. */
-export const ASCENSION_PORTAL_ICONS: Record<'short' | 'long', Record<Side, number>> = {
-  short: { humans: 4, demons: 4 },
-  long: { humans: 8, demons: 8 },
-};
+/**
+ * Each side's bar. Any two bars alike are even here; six each makes a
+ * Night about nine rounds, like the other two Sheets (Joshua's call,
+ * 2026-12-28, in place of the four and the eight he drew).
+ */
+export const ASCENSION_PORTAL_ICONS: Record<Side, number> = { humans: 6, demons: 6 };

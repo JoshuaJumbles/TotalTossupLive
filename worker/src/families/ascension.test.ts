@@ -24,18 +24,15 @@ const sheet = (nodes: Record<string, AscensionNode>, icons: Record<Side, number>
   icons,
 });
 
-const castle = sheet(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.short);
-const portal = sheet(ASCENSION_PORTAL_NODES, ASCENSION_PORTAL_ICONS.short);
-const giant = sheet(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS.short);
+const castle = sheet(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS);
+const portal = sheet(ASCENSION_PORTAL_NODES, ASCENSION_PORTAL_ICONS);
+const giant = sheet(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS);
 
-/** Joshua's three sheets, each with both its bars. */
+/** Joshua's three sheets. */
 const DRAWN: [string, AscensionSheetConfig][] = [
-  ['castle, short bars', castle],
-  ['castle, long bars', sheet(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.long)],
-  ['portal, short bars', portal],
-  ['portal, long bars', sheet(ASCENSION_PORTAL_NODES, ASCENSION_PORTAL_ICONS.long)],
-  ['giant, short bars', giant],
-  ['giant, long bars', sheet(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS.long)],
+  ['castle', castle],
+  ['portal', portal],
+  ['giant', giant],
 ];
 
 const inOrder = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -216,22 +213,23 @@ describe('ascensionEngine', () => {
   });
 
   it('ends the Night when a bar runs out, and a big result just finishes it', () => {
-    // Two of the humans' seven, then a seven against the five that are left.
-    const last = playRounds(castle, [
-      [T, T, T, T],
-      [H, H, T, H, T],
-    ]);
+    // Two of the humans' fifteen, a seven, then a seven against the six
+    // that are left.
+    const skull = [H, H, T, H, T];
+    expect(playRounds(castle, [[T, T, T, T], skull]).nightWinner).toBeNull();
+    const last = playRounds(castle, [[T, T, T, T], skull, skull]);
     expect(last.nightWinner).toBe('demons');
-    expect(last.state.crossed).toEqual({ humans: 7, demons: 0 });
-    expect(last.state.lastRound).toMatchObject({ points: 7, from: 2, marks: 5 });
+    expect(last.state.crossed).toEqual({ humans: 15, demons: 0 });
+    expect(last.state.lastRound).toMatchObject({ points: 7, from: 9, marks: 6 });
   });
 
-  it('gives the Night to the humans on the third gem', () => {
+  it('gives the Night to the humans on the sixth gem', () => {
     const round = [H, T, H, H];
-    expect(playRounds(castle, [round, round]).nightWinner).toBeNull();
-    const last = playRounds(castle, [round, round, round]);
+    const rounds = (count: number) => Array.from({ length: count }, () => round);
+    expect(playRounds(castle, rounds(5)).nightWinner).toBeNull();
+    const last = playRounds(castle, rounds(6));
     expect(last.nightWinner).toBe('humans');
-    expect(last.state.crossed).toEqual({ humans: 0, demons: 3 });
+    expect(last.state.crossed).toEqual({ humans: 0, demons: 6 });
   });
 
   it('asks for a longer pause the more icons a round crosses off', () => {
@@ -251,7 +249,7 @@ describe('ascensionEngine', () => {
 
 describe('assertAscensionSheet', () => {
   const withNodes = (changes: Record<string, AscensionNode>) =>
-    sheet({ ...ASCENSION_CASTLE_NODES, ...changes }, ASCENSION_CASTLE_ICONS.short);
+    sheet({ ...ASCENSION_CASTLE_NODES, ...changes }, ASCENSION_CASTLE_ICONS);
 
   it.each(DRAWN)('accepts %s', (name, config) => {
     expect(() => assertAscensionSheet(name, config)).not.toThrow();
@@ -308,11 +306,7 @@ describe('assertAscensionSheet', () => {
 });
 
 describe("Joshua's three sheets", () => {
-  it.each([
-    ['castle', castle],
-    ['portal', portal],
-    ['giant', giant],
-  ] as const)('%s gives each side exactly half the rounds', (_name, config) => {
+  it.each(DRAWN)('%s gives each side exactly half the rounds', (_name, config) => {
     const humans = everyRound(config)
       .filter(({ faces }) => walkAscension(config, faces).result!.side === 'humans')
       .reduce((sum, { chance }) => sum + chance, 0);
@@ -337,29 +331,30 @@ describe("Joshua's three sheets", () => {
     expect(agrees({ sheet: { id: 'x', familyId: 'ascension', name: 'x', style: 'simple', config }, exact, sampled })).toBe(true);
   });
 
-  it('portal is exactly even with either bar', () => {
-    for (const icons of Object.values(ASCENSION_PORTAL_ICONS)) {
-      expect(exactBalance(ascensionEngine, sheet(ASCENSION_PORTAL_NODES, icons), POSITION_KEYS.ascension).humans).toBeCloseTo(0.5, 12);
+  it('portal is exactly even, whatever length its two bars share', () => {
+    for (const icons of [4, 6, 8]) {
+      const config = sheet(ASCENSION_PORTAL_NODES, { humans: icons, demons: icons });
+      expect(exactBalance(ascensionEngine, config, POSITION_KEYS.ascension).humans).toBeCloseTo(0.5, 12);
     }
   });
 
   // The other two lean a little whichever nearby lengths their bars are
   // cut to. These are the ones Joshua settled on (see the data files),
   // held here so a change to a graph or a bar shows what it did.
-  it('castle and giant sit inside the accepted lean, with either bar', () => {
-    const humans = (nodes: Record<string, AscensionNode>, icons: Record<Side, number>) =>
-      exactBalance(ascensionEngine, sheet(nodes, icons), POSITION_KEYS.ascension).humans;
-    expect(humans(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.short)).toBeCloseTo(0.537, 3);
-    expect(humans(ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS.long)).toBeCloseTo(0.514, 3);
-    expect(humans(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS.short)).toBeCloseTo(0.463, 3);
-    expect(humans(ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS.long)).toBeCloseTo(0.486, 3);
-    for (const [nodes, bars] of [
-      [ASCENSION_CASTLE_NODES, ASCENSION_CASTLE_ICONS],
-      [ASCENSION_GIANT_NODES, ASCENSION_GIANT_ICONS],
-    ] as const) {
-      for (const icons of Object.values(bars)) {
-        expect(leanPoints(humans(nodes, icons))).toBeLessThanOrEqual(MAX_LEAN_POINTS);
-      }
+  it('castle and giant sit inside the accepted lean, and mirror each other', () => {
+    const humans = (config: AscensionSheetConfig) => exactBalance(ascensionEngine, config, POSITION_KEYS.ascension).humans;
+    expect(humans(castle)).toBeCloseTo(0.514, 3);
+    expect(humans(giant)).toBeCloseTo(0.486, 3);
+    expect(humans(castle) + humans(giant)).toBeCloseTo(1, 12);
+    expect(leanPoints(humans(castle))).toBeLessThanOrEqual(MAX_LEAN_POINTS);
+    expect(leanPoints(humans(giant))).toBeLessThanOrEqual(MAX_LEAN_POINTS);
+  });
+
+  it('a Night on any of the three is about nine rounds', () => {
+    for (const [, config] of DRAWN) {
+      const { rounds } = exactBalance(ascensionEngine, config, POSITION_KEYS.ascension);
+      expect(rounds).toBeGreaterThan(9);
+      expect(rounds).toBeLessThan(9.5);
     }
   });
 });

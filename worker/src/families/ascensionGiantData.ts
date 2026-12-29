@@ -25,13 +25,12 @@ export const ASCENSION_GIANT_NODES: Record<string, AscensionNode> = {
 };
 
 /**
- * Its two bars. The short one is the one played.
+ * Each side's bar.
  *
- * Joshua drew 3 against 9 and 6 against 18, which gave the humans 37% of
- * Nights. These are the nearest lengths inside the accepted lean (his
- * call, 2026-12-28): 46.3% and 48.6%.
+ * Joshua drew 3 against 9, which gave the humans 37% of Nights and ended
+ * them in four or five rounds. This is the length he settled on
+ * (2026-12-28): 48.6% to the humans, and about nine rounds a Night, like
+ * the other two Sheets and most other Families. The Castle's data file
+ * lists the shorter and longer bars worth trying; mirror them here.
  */
-export const ASCENSION_GIANT_ICONS: Record<'short' | 'long', Record<Side, number>> = {
-  short: { humans: 3, demons: 7 },
-  long: { humans: 6, demons: 15 },
-};
+export const ASCENSION_GIANT_ICONS: Record<Side, number> = { humans: 6, demons: 15 };
