@@ -30,6 +30,7 @@ export const ASCENSION_GIANT_NODES: Record<string, AscensionNode> = {
  * Joshua drew 3 against 9, which gave the humans 37% of Nights and ended
  * them in four or five rounds. This is the length he settled on
  * (2026-12-28): 48.6% to the humans, and about nine rounds a Night, like
- * the other two Sheets and most other Families.
+ * the other two Sheets and most other Families. The Castle's data file
+ * lists the shorter and longer bars worth trying; mirror them here.
  */
 export const ASCENSION_GIANT_ICONS: Record<Side, number> = { humans: 6, demons: 15 };

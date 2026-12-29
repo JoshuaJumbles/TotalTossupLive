@@ -32,5 +32,15 @@ export const ASCENSION_CASTLE_NODES: Record<string, AscensionNode> = {
  * them in four or five rounds. This is the length he settled on
  * (2026-12-28): 51.4% to the humans, and about nine rounds a Night, like
  * the other two Sheets and most other Families.
+ *
+ * If shorter or longer Nights are wanted later, the bars to reach for
+ * (the Giant is this Sheet's mirror, and the Portal is even at any
+ * matched length):
+ *
+ *   12 v 5   humans 49.9%   7.4 rounds   the nearest to even on the grid
+ *   15 v 6   humans 51.4%   9.2 rounds   this one
+ *   17 v 7   humans 48.9%  10.8 rounds
+ *
+ * One icon either side of any of them moves the odds three to five points.
  */
 export const ASCENSION_CASTLE_ICONS: Record<Side, number> = { humans: 15, demons: 6 };
