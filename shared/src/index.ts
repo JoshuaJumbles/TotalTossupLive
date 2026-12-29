@@ -15,3 +15,4 @@ export * from './flashpoint';
 export * from './maze';
 export * from './incantation';
 export * from './moshpit';
+export * from './ascension';

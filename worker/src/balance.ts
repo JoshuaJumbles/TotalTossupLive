@@ -77,6 +77,7 @@ export const POSITION_KEYS: Record<string, (state: any, config: any) => string> 
     });
     return [...taken.entries()].sort().join('|');
   },
+  ascension: (s) => `${s.crossed.humans},${s.crossed.demons}`,
 };
 
 const FACES: CoinFace[] = ['heads', 'tails'];
