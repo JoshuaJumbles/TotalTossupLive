@@ -33,6 +33,10 @@ struct TotalTossupApp: App {
 
     @State private var pickingChannel = false
 
+    /// Read so the root redraws when the scheme changes, and with it
+    /// the parts the system draws. See Palette.
+    @AppStorage(Palette.key) private var schemeName = Scheme.classic.name
+
     var body: some Scene {
         WindowGroup {
             ContentView(channelId: channelId) { pickingChannel = true }
@@ -48,6 +52,9 @@ struct TotalTossupApp: App {
                 // owning it, so the object SwiftUI observes and the one
                 // UIKit calls back into are the same instance.
                 .onAppear { PushDelegate.registration = push }
+                // The status bar and a sheet's own chrome follow the
+                // paper: light text over dark paper.
+                .preferredColorScheme(Palette.scheme.isDark ? .dark : .light)
                 .sheet(isPresented: $pickingChannel) {
                     ChannelPicker(
                         current: channelId,
@@ -57,6 +64,7 @@ struct TotalTossupApp: App {
                         },
                         dismiss: { pickingChannel = false }
                     )
+                    .id(schemeName)
                 }
         }
     }

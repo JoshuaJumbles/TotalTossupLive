@@ -137,7 +137,7 @@ private struct RpfArena: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !drawing)) { context in
             let progress = drawing ? snapshot.progress(at: context.date) : 1
             ZStack {
-                Image("rpf-ring")
+                SchemeArt.image("rpf-ring")
                     .resizable()
                     .frame(
                         width: RpfRing.span(RpfRing.ringImageFrac, in: size),
@@ -398,10 +398,10 @@ private struct RpfArena: View {
                     .opacity(0.45)
             }
             ZStack {
-                // Plain art rather than a tinted template: unlike every
-                // other Sheet's line work these carry opaque white fills,
-                // so tinting would turn each one into a silhouette.
-                Image("rpf-char-\(fighter.art)")
+                // Not a tinted template: unlike every other Sheet's line
+                // work these carry opaque white fills, so tinting would
+                // turn each one into a silhouette. See SchemeArt.
+                SchemeArt.image("rpf-char-\(fighter.art)")
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .opacity(fade)
@@ -429,7 +429,7 @@ private struct RpfArena: View {
         // Rock / Paper / Scissors / Royalty. The symbols come in a pair
         // per type, 0 for the left of the ring and 1 for the right, so
         // the two courts read differently even playing the same hand.
-        Image("rpf-symbol-\(fighter.type)\(onLeft ? 0 : 1)")
+        SchemeArt.image("rpf-symbol-\(fighter.type)\(onLeft ? 0 : 1)")
             .resizable()
             .aspectRatio(contentMode: .fit)
             .frame(

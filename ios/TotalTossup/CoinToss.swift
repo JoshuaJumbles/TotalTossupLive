@@ -212,7 +212,11 @@ private struct TossFrame: View {
     private func hand(_ pose: String, side: CGFloat) -> some View {
         ZStack {
             Image("coin-hand-\(pose)-fill").resizable()
+                .renderingMode(.template)
+                .foregroundStyle(Palette.bg)
             Image("coin-hand-\(pose)-lines").resizable()
+                .renderingMode(.template)
+                .foregroundStyle(Palette.fg)
         }
         .frame(width: side, height: side)
         // Faded as one thing, not as two see-through layers.

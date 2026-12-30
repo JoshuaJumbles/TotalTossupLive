@@ -39,7 +39,11 @@ struct PenHand: View {
                 // reads as held.
                 ZStack {
                     Image("drawing-hand-fill").resizable()
+                        .renderingMode(.template)
+                        .foregroundStyle(Palette.bg)
                     Image("drawing-hand-lines").resizable()
+                        .renderingMode(.template)
+                        .foregroundStyle(Palette.fg)
                     // The art only exists in blue.
                     Image("drawing-hand-crayon").resizable()
                         .hueRotation(.degrees(side == .demons ? 145 : 0))
