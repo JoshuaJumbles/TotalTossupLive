@@ -94,6 +94,35 @@ describe('picking a channel\'s preset', () => {
   });
 });
 
+describe('the main channel', () => {
+  const ids = PRODUCTION_PRESET.sheets.map((sheet) => sheet.id);
+
+  it('plays every Sheet the Family channels play, bar Battle\'s', () => {
+    const elsewhere = new Set<string>();
+    for (const { id } of channelDirectory()) {
+      if (id === 'main') continue;
+      for (const sheet of presetFor(id).sheets) {
+        if (sheet.familyId !== 'bestof') elsewhere.add(sheet.id);
+      }
+    }
+    // Both ways round: a Sheet added to a Family's channel reaches the
+    // main one, and the main one plays nothing a Family channel can't
+    // preview.
+    expect([...ids].sort()).toEqual([...elsewhere].sort());
+    expect(PRODUCTION_PRESET.sheets.some((sheet) => sheet.familyId === 'bestof')).toBe(false);
+  });
+
+  it('lists no Sheet twice, since its playlist goes by Sheet id', () => {
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('still starts itself and still plays seven Nights a Week, seven Weeks a Season', () => {
+    expect(PRODUCTION_PRESET.autoStart).toBe(true);
+    expect(PRODUCTION_PRESET.nightsPerWeek).toBe(7);
+    expect(PRODUCTION_PRESET.weeksPerSeason).toBe(7);
+  });
+});
+
 describe('the channel directory', () => {
   it('offers every channel that has a preset of its own', () => {
     // The whole point of deriving it. If a Family is added with a preset
@@ -123,9 +152,25 @@ describe('the channel directory', () => {
   });
 
   it('names the Families and styles a renderer would have to know', () => {
+    const battle = channelDirectory().find((channel) => channel.id === 'battle')!;
+    expect(battle.familyIds).toEqual(['bestof']);
+    expect(battle.styles).toEqual(['battle']);
+
+    // The main channel draws from every Family, so a client has to be
+    // told all of them.
     const main = channelDirectory().find((channel) => channel.id === 'main')!;
-    expect(main.familyIds).toEqual(['bestof']);
-    expect(main.styles).toEqual(['battle']);
+    expect(main.familyIds).toEqual([
+      'teamwork',
+      'trifecta',
+      'rpf',
+      'creation',
+      'flashpoint',
+      'maze',
+      'incantation',
+      'moshpit',
+    ]);
+    expect(main.styles).not.toContain('battle');
+    expect(main.styles).toContain('moshpit');
     expect(main.autoStart).toBe(true);
   });
 
