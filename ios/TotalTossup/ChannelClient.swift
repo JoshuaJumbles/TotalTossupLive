@@ -61,19 +61,30 @@ final class ChannelClient: ObservableObject {
         let socket = URLSession.shared.webSocketTask(with: socketURL)
         task = socket
         socket.resume()
-        receive()
+        receive(on: socket)
     }
 
-    private func receive() {
-        task?.receive { [weak self] result in
+    /// Listens on one socket, and only for as long as it is the socket.
+    ///
+    /// Cancelling a socket fails its pending receive, and that failure
+    /// arrives after the replacement is already open. Unless it is told
+    /// apart from a real drop it schedules a reconnect, the reconnect
+    /// cancels the healthy replacement, and that cancellation is the next
+    /// "failure": the app then reopens its socket every 1.6 seconds for
+    /// as long as it runs. Calling `connect` twice was enough to start
+    /// it, and every launch does (once on appear, once on becoming
+    /// active). So a callback from a socket that has been replaced is
+    /// dropped.
+    private func receive(on socket: URLSessionWebSocketTask) {
+        socket.receive { [weak self] result in
             Task { @MainActor in
-                guard let self, !self.closed else { return }
+                guard let self, !self.closed, self.task === socket else { return }
                 switch result {
                 case .success(let message):
                     self.handle(message)
-                    self.receive()
+                    self.receive(on: socket)
                 case .failure(let error):
-                    self.scheduleReconnect(after: error)
+                    self.scheduleReconnect(of: socket, after: error)
                 }
             }
         }
@@ -105,7 +116,7 @@ final class ChannelClient: ObservableObject {
         }
     }
 
-    private func scheduleReconnect(after error: Error) {
+    private func scheduleReconnect(of socket: URLSessionWebSocketTask, after error: Error) {
         attempt += 1
         status = .reconnecting(attempt: attempt)
         lastError = error.localizedDescription
@@ -115,7 +126,9 @@ final class ChannelClient: ObservableObject {
         let delay = min(30, pow(1.6, Double(min(attempt, 8))))
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(delay))
-            guard !closed else { return }
+            // Something else may have reconnected in the meantime, such
+            // as the app coming back to the front. Leave that one alone.
+            guard !closed, task === socket else { return }
             openSocket()
         }
     }
