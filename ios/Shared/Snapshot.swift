@@ -26,6 +26,10 @@ struct ChannelSnapshot: Decodable {
     let nightsPerWeek: Int
     let weeksPerSeason: Int
     let completedWeeks: [WeekResult]
+    /// Who won each finished Night of the Week in progress, in order.
+    /// Absent from a channel that has run since before the coordinator
+    /// kept it, until that channel's next Week.
+    let completedNights: [Side]
 
     let sheetId: String
     let familyId: String
@@ -79,7 +83,7 @@ struct ChannelSnapshot: Decodable {
     private enum CodingKeys: String, CodingKey {
         case channelId, phase, phaseStartedAt, phaseEndsAt
         case seasonNumber, weekNumber, nightNumber, nightsPerWeek, weeksPerSeason
-        case completedWeeks, sheetId, familyId, sheetStyle
+        case completedWeeks, completedNights, sheetId, familyId, sheetStyle
         case weekScore, seasonScore, lifetimeRecord
         case unitCrossOrder, nightState, sheetConfig
     }
@@ -96,6 +100,7 @@ struct ChannelSnapshot: Decodable {
         nightsPerWeek = try c.decode(Int.self, forKey: .nightsPerWeek)
         weeksPerSeason = try c.decode(Int.self, forKey: .weeksPerSeason)
         completedWeeks = try c.decode([WeekResult].self, forKey: .completedWeeks)
+        completedNights = (try? c.decode([Side].self, forKey: .completedNights)) ?? []
         sheetId = try c.decode(String.self, forKey: .sheetId)
         familyId = try c.decode(String.self, forKey: .familyId)
         sheetStyle = try c.decode(String.self, forKey: .sheetStyle)

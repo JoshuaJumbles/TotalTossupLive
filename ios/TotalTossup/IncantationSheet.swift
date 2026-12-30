@@ -65,8 +65,10 @@ struct IncantationSheet: View {
             // The hand can hang over the coins.
             .zIndex(1)
 
-            PairedCoinRow(flips: night.currentRound.flips, round: round)
-                .padding(.bottom, 14)
+            SheetCoins {
+                PairedCoinRow(flips: night.currentRound.flips, round: round)
+                    .padding(.bottom, 14)
+            }
         }
     }
 

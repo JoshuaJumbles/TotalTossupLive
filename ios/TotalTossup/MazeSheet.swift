@@ -78,13 +78,15 @@ struct MazeSheet: View {
             // The hand can hang over the coins.
             .zIndex(1)
 
-            CoinRow(
-                flips: night.currentRound.flips,
-                slots: max(Self.coinSlots, (bonusSlot ?? 0) + 1),
-                caption: bonusSlot.map { ($0, "Bonus") }
-            )
-            // Room for the caption, kept whether or not there is one.
-            .padding(.bottom, 14)
+            SheetCoins {
+                CoinRow(
+                    flips: night.currentRound.flips,
+                    slots: max(Self.coinSlots, (bonusSlot ?? 0) + 1),
+                    caption: bonusSlot.map { ($0, "Bonus") }
+                )
+                // Room for the caption, kept whether or not there is one.
+                .padding(.bottom, 14)
+            }
         }
     }
 

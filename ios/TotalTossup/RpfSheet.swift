@@ -77,8 +77,10 @@ struct RpfSheet: View {
             // The hand can hang over the coins.
             .zIndex(1)
 
-            CoinRow(flips: night.currentRound.flips, slots: coinSlots)
-                .padding(.top, 6)
+            SheetCoins {
+                CoinRow(flips: night.currentRound.flips, slots: coinSlots)
+                    .padding(.top, 6)
+            }
         }
     }
 }
