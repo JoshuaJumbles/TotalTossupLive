@@ -168,6 +168,9 @@ struct ContainerScore: Decodable {
 struct WeekResult: Decodable {
     let weekNumber: Int
     let winner: Side?
+    /// Who won each of the Week's Nights, in order. Absent from a Week
+    /// that closed before the coordinator kept it.
+    let nights: [Side]?
 }
 
 enum Side: String, Decodable {

@@ -64,6 +64,9 @@ struct ContentView: View {
      */
     @AppStorage("ttl.layout") private var layout = "classic"
     @State private var tab = PageTab.watch
+    /// Which page of the Watch screen is in front; nil follows the
+    /// channel (see WatchPage).
+    @State private var leaf: Leaf?
 
     var body: some View {
         ZStack {
@@ -168,7 +171,8 @@ struct ContentView: View {
             case .booklets:
                 PlaceholderScreen(title: "BOOKLETS", note: "Print a Week to play by hand.")
             }
-            PageTabBar(tab: $tab)
+            // Tapping Watch while watching turns back to the live Night.
+            PageTabBar(tab: $tab) { leaf = nil }
         }
     }
 
@@ -180,7 +184,7 @@ struct ContentView: View {
                     client.connect()
                 }
             } else {
-                WatchPage(snapshot: snapshot)
+                WatchPage(snapshot: snapshot, leaf: $leaf)
                     .padding(.top, 4)
                     .padding(.bottom, 10)
                     .overlay(alignment: .bottom) {
