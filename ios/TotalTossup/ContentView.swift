@@ -53,10 +53,24 @@ struct ContentView: View {
      */
     @State private var showingHistory = false
 
+    /**
+     Which layout to draw: "page" is the trial of the Sheet as a page,
+     with its coins in a panel below and a tab bar (see WatchPage);
+     anything else is the scoreboard page this app has had from the start.
+
+     A launch setting rather than a switch in the app, because it is for
+     looking at the trial, not for choosing between two finished things:
+     `-ttl.layout page` on the launch arguments.
+     */
+    @AppStorage("ttl.layout") private var layout = "classic"
+    @State private var tab = PageTab.watch
+
     var body: some View {
         ZStack {
             Palette.bg.ignoresSafeArea()
-            if let snapshot = client.snapshot {
+            if layout == "page" {
+                pageLayout
+            } else if let snapshot = client.snapshot {
                 // A standby channel has a perfectly valid snapshot and no
                 // alarm scheduled, so nothing will ever advance it. The
                 // live view would render a frozen phase and a 0s
@@ -139,6 +153,85 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - The page layout
+
+    private var pageLayout: some View {
+        VStack(spacing: 0) {
+            switch tab {
+            case .watch:
+                strip
+                watching
+            case .hope:
+                PlaceholderScreen(title: "HOPE", note: "What you have banked, what is staked on this Season, and everyone's hope together.")
+            case .history:
+                HistoryScreen(channelId: channelId) { tab = .watch }
+            case .booklets:
+                PlaceholderScreen(title: "BOOKLETS", note: "Print a Week to play by hand.")
+            }
+            PageTabBar(tab: $tab)
+        }
+    }
+
+    @ViewBuilder
+    private var watching: some View {
+        if let snapshot = client.snapshot {
+            if snapshot.phase == .standby {
+                StandbyScreen(channelId: channelId, snapshot: snapshot) {
+                    client.connect()
+                }
+            } else {
+                WatchPage(snapshot: snapshot)
+                    .padding(.top, 4)
+                    .padding(.bottom, 10)
+                    .overlay(alignment: .bottom) {
+                        if offerNotifications {
+                            NotifyPrompt(
+                                turnOn: {
+                                    offerNotifications = false
+                                    Task { await push.requestIfUseful() }
+                                },
+                                notNow: { offerNotifications = false }
+                            )
+                            .padding(12)
+                        }
+                    }
+            }
+        } else {
+            waiting.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// What the header shrinks to: which channel, and whether the line
+    /// to it is up. The name is still the way to the channel picker.
+    private var strip: some View {
+        HStack(spacing: 5) {
+            Button(action: pickChannel) {
+                HStack(spacing: 5) {
+                    Text("TOTAL TOSSUP")
+                        .foregroundStyle(Palette.fg)
+                    Text(channelId == "main" ? "LIVE" : channelId.uppercased())
+                        .italic()
+                        .foregroundStyle(channelId == "main" ? Palette.demons : Palette.humans)
+                }
+                .font(.system(size: 12, design: .rounded).weight(.black))
+                .lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            Spacer(minLength: 4)
+            if client.status != .live {
+                Text(client.status.label)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(Palette.fg.opacity(0.6))
+                    .lineLimit(1)
+            }
+            Circle()
+                .fill(client.status == .live ? Palette.humans : Palette.demons)
+                .frame(width: 7, height: 7)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+    }
+
     private var waiting: some View {
         VStack(spacing: 12) {
             ProgressView()
@@ -174,55 +267,7 @@ struct ContentView: View {
                     // Anything else falls through to the scoreboard, which
                     // is the graceful-degradation path doing its job
                     // rather than a placeholder.
-                    if let night = snapshot.bestOfNight, let sheet = snapshot.bestOfSheet {
-                        BattleSheet(snapshot: snapshot, night: night, sheet: sheet)
-                    } else if let night = snapshot.teamworkNight,
-                              let sheet = snapshot.teamworkSheet,
-                              let art = TeamworkArt.forStyle(snapshot.sheetStyle) {
-                        // All six Teamwork Sheets, one renderer. The art
-                        // lookup is by sheetStyle, so a seventh Sheet
-                        // arriving before its art does falls through to
-                        // the scoreboard rather than crashing.
-                        TeamworkSheet(snapshot: snapshot, night: night, config: sheet, art: art)
-                    } else if let night = snapshot.trifectaNight,
-                              let sheet = snapshot.trifectaSheet,
-                              let art = TrifectaArt.forStyle(snapshot.sheetStyle),
-                              let marks = TrifectaMarkArt.forStyle(snapshot.sheetStyle) {
-                        // Trifecta needs its mark paths as well as its
-                        // art, so a Sheet whose marks have not been
-                        // extracted yet falls through to the scoreboard
-                        // rather than drawing a scene with no ink.
-                        TrifectaSheet(snapshot: snapshot, night: night, config: sheet, art: art, marks: marks)
-                    } else if let night = snapshot.rpfNight, let sheet = snapshot.rpfSheet {
-                        RpfSheet(snapshot: snapshot, night: night, config: sheet)
-                    } else if let night = snapshot.creationNight,
-                              let sheet = snapshot.creationSheet,
-                              let art = CreationArt.forStyle(snapshot.sheetStyle),
-                              let fills = CreationFillArt.forStyle(snapshot.sheetStyle) {
-                        // Like Trifecta, a Sheet whose fills have not been
-                        // generated yet falls through to the scoreboard
-                        // rather than showing a scene nothing fills in.
-                        CreationSheet(snapshot: snapshot, night: night, config: sheet, art: art, fills: fills)
-                    } else if let night = snapshot.flashpointNight,
-                              let sheet = snapshot.flashpointSheet,
-                              let art = FlashpointArt.forStyle(snapshot.sheetStyle) {
-                        FlashpointSheet(snapshot: snapshot, night: night, config: sheet, art: art)
-                    } else if let night = snapshot.mazeNight,
-                              let art = MazeSheetArt.forStyle(snapshot.sheetStyle) {
-                        MazeSheet(snapshot: snapshot, night: night, art: art)
-                    } else if let night = snapshot.incantationNight,
-                              let art = IncantationSheetArt.forStyle(snapshot.sheetStyle) {
-                        IncantationSheet(snapshot: snapshot, night: night, art: art)
-                    } else if let night = snapshot.moshpitNight,
-                              let sheet = snapshot.moshpitSheet,
-                              let art = MoshpitSheetArt.forSheet(snapshot.sheetId),
-                              let board = MoshpitBoard(config: sheet, art: art) {
-                        // Moshpit's Sheets share one style and are told
-                        // apart by id, so that is what the art goes by. A
-                        // Sheet added to the coordinator since this build
-                        // falls through to the scoreboard.
-                        MoshpitSheet(snapshot: snapshot, night: night, config: sheet, board: board)
-                    }
+                    LiveSheet(snapshot: snapshot)
                     PhaseCard(snapshot: snapshot)
                     scores(snapshot)
                     // A Season of one Week has nothing to pip: the single

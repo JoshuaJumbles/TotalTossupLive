@@ -100,8 +100,10 @@ struct MoshpitSheet: View {
             .accessibilityElement()
             .accessibilityLabel("Moshpit board")
 
-            CoinRow(flips: night.currentRound.flips, slots: 4)
-                .padding(.bottom, 14)
+            SheetCoins {
+                CoinRow(flips: night.currentRound.flips, slots: 4)
+                    .padding(.bottom, 14)
+            }
         }
     }
 }

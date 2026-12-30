@@ -103,7 +103,7 @@ struct BattleSheet: View {
             // The hand can hang over the coins.
             .zIndex(1)
 
-            CoinRow(flips: night.currentRound.flips, slots: sheet.roundSize)
+            SheetCoins { CoinRow(flips: night.currentRound.flips, slots: sheet.roundSize) }
         }
     }
 
