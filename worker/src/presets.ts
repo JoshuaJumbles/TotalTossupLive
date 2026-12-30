@@ -63,7 +63,7 @@ export interface ChannelPreset {
    * in the order listed -- every Sheet once before any repeats, carrying
    * on through Weeks and Seasons. See playlist.ts. For a channel whose
    * Sheets are a pool; left off where the order is the design, as with
-   * the main channel's escalating Battle Nights. */
+   * the battle channel's escalating Nights. */
   shuffled?: boolean;
   phaseDurationsMs: Record<GamePhase, number>;
   /** true (main only): bootstrap and every completed Season roll straight
@@ -111,33 +111,12 @@ function battleNightSheet(nightNumber: number, targetRoundPoints: number): Sheet
  * exact same bestof mechanics, nothing new engine-side. Nights Two through
  * Six reuse Night One's shape (BattleSheet1-6 in Figma), just a bigger
  * target each time; Night Seven reuses Night Six's own target outright
- * (see BATTLE_NIGHT_TARGETS' own doc comment). Both PRODUCTION_PRESET and
- * BATTLE_PRESET rotate through these — see each preset's own doc comment
- * for how their use of the rotation differs. */
+ * (see BATTLE_NIGHT_TARGETS' own doc comment). BATTLE_PRESET rotates
+ * through these; the main channel did too until it moved to the other
+ * Families' Sheets (see MAIN_SHEETS). */
 export const BATTLE_NIGHT_SHEETS: Sheet[] = BATTLE_NIGHT_TARGETS.map((target, i) =>
   battleNightSheet(i + 1, target),
 );
-
-/** The real thing — what totaltossup.live actually plays, running
- * continuously and starting itself. This is the one channel that's *meant*
- * to be always-on. Plays the same seven Battle Sheets as the `battle`
- * preview channel (Josh's own call, once the Battle visual was sharp
- * enough to be the real thing rather than just a preview of it) — seven
- * Nights per Week (best-of-7, race to 4), seven Weeks per Season
- * (best-of-7 there too) — Josh's own pivot from the original triangular
- * scoring to a flat best-of race (see shared/src/scoring.ts's own doc
- * comment for the full reasoning: no more mechanically "dead" positions,
- * and a container can end early once a majority is secured, not only on
- * its last position). Running unattended means a streak (or a lifetime
- * record swing) can build up overnight without anyone needing to click
- * Start repeatedly. */
-export const PRODUCTION_PRESET: ChannelPreset = {
-  nightsPerWeek: 7,
-  weeksPerSeason: 7,
-  sheets: BATTLE_NIGHT_SHEETS,
-  phaseDurationsMs: PHASE_DURATIONS_MS,
-  autoStart: true,
-};
 
 const DEBUG_SHEET_CONFIG: BestOfSheetConfig = {
   familyId: 'bestof',
@@ -156,7 +135,7 @@ const DEBUG_SHEET_CONFIG: BestOfSheetConfig = {
  * now that best-of scoring only accepts odd container sizes at all (see
  * shared/src/scoring.ts's own isValidContainerSize; the old triangular
  * scoring's 2 doesn't validate anymore). Deliberately kept on the plain
- * 'simple' visual, distinct from PRODUCTION_PRESET/BATTLE_PRESET's Battle
+ * 'simple' visual, distinct from BATTLE_PRESET's Battle
  * Sheets — debug is for hammering the state machine fast, not for
  * evaluating a visual. autoStart is false: waits in standby until someone
  * clicks Start, and returns there after each completed season rather than
@@ -1379,6 +1358,64 @@ export const MOSHPIT_PRESET: ChannelPreset = {
   sheets: MOSHPIT_SHEETS,
   shuffled: true,
 };
+
+/**
+ * Every Sheet the main channel can draw: each Family's, bar Battle's.
+ *
+ * Battle was the stand-in while the real Families were built (Joshua,
+ * 2026-12-29) and keeps its own preview channel. A Family joins here by
+ * adding its list, once the website and the iPhone app can both draw it,
+ * which is why Ascension is not in yet.
+ *
+ * The Teamwork Sheets are named one by one because TEAMWORK_PRESET lists
+ * Rooftop twice to fill its Week, and a playlist goes by Sheet id.
+ */
+export const MAIN_SHEETS: Sheet[] = [
+  ...BARRICADE_SHEETS,
+  ...CLOUDFIGHT_SHEETS,
+  ...INFERNO_SHEETS,
+  ...RIVERSHARK_SHEETS,
+  ...PORTAL_SHEETS,
+  ...ROOFTOP_SHEETS,
+  ...TRIFECTA_SHEETS,
+  ...RPF_SHEETS,
+  ...CREATION_SHEETS,
+  ...FLASHPOINT_SHEETS,
+  ...MAZE_SHEETS,
+  ...INCANTATION_SHEETS,
+  ...MOSHPIT_SHEETS,
+];
+
+/**
+ * The real thing: what totaltossup.live plays, running continuously and
+ * starting itself. The one channel that is meant to be always on, so a
+ * streak or a swing in the all-time record can build overnight with
+ * nobody clicking Start.
+ *
+ * Seven Nights a Week and seven Weeks a Season, each a best-of race (see
+ * shared/src/scoring.ts). Every Night is drawn from all the Families'
+ * Sheets as one shuffled playlist: each Sheet comes up once before any
+ * comes up again, running on through Weeks and Seasons (see playlist.ts).
+ * It goes by Sheet and not by Family, so a Family with more Sheets is
+ * seen more often.
+ *
+ * Defined down here, below every Family's Sheets, because it needs them
+ * all.
+ */
+export const PRODUCTION_PRESET: ChannelPreset = {
+  nightsPerWeek: 7,
+  weeksPerSeason: 7,
+  sheets: MAIN_SHEETS,
+  shuffled: true,
+  phaseDurationsMs: PHASE_DURATIONS_MS,
+  autoStart: true,
+};
+
+{
+  const ids = MAIN_SHEETS.map((sheet) => sheet.id);
+  const twice = ids.filter((id, index) => ids.indexOf(id) !== index);
+  if (twice.length > 0) throw new Error(`MAIN_SHEETS lists ${twice.join(', ')} more than once; its playlist goes by Sheet id`);
+}
 
 // Validated once at module load (effectively "at boot", since this runs on
 // first import) rather than per-DO-instance-construction — these are fixed

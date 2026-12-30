@@ -1,7 +1,7 @@
 import type { Sheet } from '@total-tossup-live/shared';
 import { describe, expect, it } from 'vitest';
 import { drawFromPlaylist } from './playlist';
-import { MOSHPIT_PRESET, PRODUCTION_PRESET } from './presets';
+import { BATTLE_PRESET, MOSHPIT_PRESET, PRODUCTION_PRESET } from './presets';
 
 // Only the id matters to a playlist.
 const sheet = (id: string): Sheet => ({ id, familyId: 'bestof', name: id, style: 'simple', config: { familyId: 'bestof' } });
@@ -72,7 +72,11 @@ describe('which channels shuffle', () => {
     expect(MOSHPIT_PRESET.shuffled).toBe(true);
   });
 
-  it('is not the main channel, whose Nights escalate in the order listed', () => {
-    expect(PRODUCTION_PRESET.shuffled).toBeFalsy();
+  it('is the main channel, which draws from every Family', () => {
+    expect(PRODUCTION_PRESET.shuffled).toBe(true);
+  });
+
+  it('is not Battle, whose Nights escalate in the order listed', () => {
+    expect(BATTLE_PRESET.shuffled).toBeFalsy();
   });
 });
