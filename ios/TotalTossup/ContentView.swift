@@ -68,37 +68,49 @@ struct ContentView: View {
     /// channel (see WatchPage).
     @State private var leaf: Leaf?
 
+    @State private var showingSettings = false
+    /// The scheme in use, by name. The colours themselves come from
+    /// Palette, which a view cannot observe; keying what is drawn to
+    /// this is what redraws it when the scheme changes.
+    @AppStorage(Palette.key) private var schemeName = Scheme.classic.name
+
     var body: some View {
         ZStack {
             Palette.bg.ignoresSafeArea()
-            if layout == "page" {
-                pageLayout
-            } else if let snapshot = client.snapshot {
-                // A standby channel has a perfectly valid snapshot and no
-                // alarm scheduled, so nothing will ever advance it. The
-                // live view would render a frozen phase and a 0s
-                // countdown; see StandbyScreen.
-                if snapshot.phase == .standby {
-                    VStack(spacing: 0) {
-                        header
-                        StandbyScreen(channelId: channelId, snapshot: snapshot) {
-                            client.connect()
+            Group {
+                if layout == "page" {
+                    pageLayout
+                } else if let snapshot = client.snapshot {
+                    // A standby channel has a perfectly valid snapshot and no
+                    // alarm scheduled, so nothing will ever advance it. The
+                    // live view would render a frozen phase and a 0s
+                    // countdown; see StandbyScreen.
+                    if snapshot.phase == .standby {
+                        VStack(spacing: 0) {
+                            header
+                            StandbyScreen(channelId: channelId, snapshot: snapshot) {
+                                client.connect()
+                            }
                         }
+                    } else {
+                        live(snapshot)
                     }
                 } else {
-                    live(snapshot)
+                    waiting
                 }
-            } else {
-                waiting
-            }
-            if let digest = away.digest {
-                DigestCard(digest: digest) {
-                    away.dismiss()
-                    // The best moment there is to ask: they have just
-                    // read a list of what they missed.
-                    if push.canAsk { offerNotifications = true }
+                if let digest = away.digest {
+                    DigestCard(digest: digest) {
+                        away.dismiss()
+                        // The best moment there is to ask: they have just
+                        // read a list of what they missed.
+                        if push.canAsk { offerNotifications = true }
+                    }
                 }
             }
+            // Everything drawn, rebuilt when the scheme changes. Inside
+            // the ZStack, so the socket and the stores this view owns
+            // are not rebuilt with it.
+            .id(schemeName)
         }
         // The page's ink. Text that names no colour of its own would
         // otherwise take the system's, which is white on a phone in dark
@@ -108,6 +120,10 @@ struct ContentView: View {
         .animation(.easeOut(duration: 0.2), value: offerNotifications)
         .sheet(isPresented: $showingHistory) {
             HistoryScreen(channelId: channelId) { showingHistory = false }
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsScreen { showingSettings = false }
+                .presentationDetents([.medium])
         }
         // The fallback moment, for someone who has never been away: a
         // minute of watching is enough to know what the app is.
@@ -231,9 +247,10 @@ struct ContentView: View {
             Circle()
                 .fill(client.status == .live ? Palette.humans : Palette.demons)
                 .frame(width: 7, height: 7)
+            settingsButton
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.vertical, 2)
     }
 
     private var waiting: some View {
@@ -286,6 +303,20 @@ struct ContentView: View {
                 .padding(20)
             }
         }
+    }
+
+    /// The way in to the settings, in both layouts' headers.
+    private var settingsButton: some View {
+        Button { showingSettings = true } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Palette.fg)
+                // A target a thumb can hit, on a strip this thin.
+                .frame(width: 30, height: 26, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Settings")
     }
 
     private var header: some View {
@@ -365,6 +396,7 @@ struct ContentView: View {
                     .background(Palette.fg)
             }
             .padding(.leading, 4)
+            settingsButton
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
