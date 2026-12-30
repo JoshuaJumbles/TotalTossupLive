@@ -57,3 +57,21 @@ extension EnvironmentValues {
         set { self[CoinsDockedKey.self] = newValue }
     }
 }
+
+extension View {
+    /// Padding for coins drawn under a Sheet's art, dropped when the
+    /// layout has docked them: there the panel does the spacing.
+    func undockedPadding(_ edges: Edge.Set, _ length: CGFloat) -> some View {
+        modifier(UndockedPadding(edges: edges, length: length))
+    }
+}
+
+private struct UndockedPadding: ViewModifier {
+    @Environment(\.coinsDocked) private var docked
+    let edges: Edge.Set
+    let length: CGFloat
+
+    func body(content: Content) -> some View {
+        content.padding(edges, docked ? 0 : length)
+    }
+}

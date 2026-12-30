@@ -79,7 +79,7 @@ struct RpfSheet: View {
 
             SheetCoins {
                 CoinRow(flips: night.currentRound.flips, slots: coinSlots)
-                    .padding(.top, 6)
+                    .undockedPadding(.top, 6)
             }
         }
     }
