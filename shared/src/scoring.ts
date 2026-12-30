@@ -69,6 +69,11 @@ export function containerWinner(score: ContainerScore): Side | null {
 export interface WeekResult {
   weekNumber: number;
   winner: Side;
+  /** Who won each of the Week's Nights, in order: completedNights as it
+   * stood when the Week was decided, kept before the next Week clears
+   * it. So a Week won 4-1 has five entries, not seven. Absent from a
+   * Week that closed before the coordinator kept it. */
+  nights?: Side[];
 }
 
 /** Consecutive Seasons won by `side` — distinct from lifetimeRecord, which

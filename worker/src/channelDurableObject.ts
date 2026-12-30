@@ -34,6 +34,7 @@ import { deliver, sendsFor } from './sender';
 import { engineFor } from './families/registry';
 import { drawFromPlaylist } from './playlist';
 import { presetFor, sheetForNight, type ChannelPreset } from './presets';
+import { nightKey, nightKeys, nightsOfWeek } from './weekNights';
 
 export interface Env {
   CHANNEL: DurableObjectNamespace;
@@ -247,6 +248,21 @@ export class ChannelDurableObject implements DurableObject {
       return Response.json(this.payloadFor(await this.getSnapshot()), {
         headers: READ_HEADERS,
       });
+    }
+
+    if (url.pathname.endsWith('/nights')) {
+      // The finished Nights of the Week in progress, oldest first, each
+      // as the snapshot stood when it was won — see weekNights.ts. Its
+      // own route for the reason /recent is: it is several Nights' worth
+      // of state, wanted only by a viewer who leafs back, and has no
+      // business riding on a broadcast that goes out every two seconds.
+      const now = await this.getSnapshot();
+      const stored = await this.state.storage.get<ChannelSnapshot>(nightKeys(now.nightsPerWeek));
+      const nights = nightsOfWeek([...stored.values()].map(withDefaults), now);
+      return Response.json(
+        { seasonNumber: now.seasonNumber, weekNumber: now.weekNumber, nights },
+        { headers: READ_HEADERS },
+      );
     }
 
     if (url.pathname.endsWith('/recent')) {
@@ -603,7 +619,10 @@ export class ChannelDurableObject implements DurableObject {
         const weekWinner = containerWinner(next.weekScore);
         if (!weekWinner) throw new Error('week completed but scores tied — container size is invalid');
         next.seasonScore = addPoints(snapshot.seasonScore, weekWinner, 1);
-        next.completedWeeks = [...snapshot.completedWeeks, { weekNumber: snapshot.weekNumber, winner: weekWinner }];
+        next.completedWeeks = [
+          ...snapshot.completedWeeks,
+          { weekNumber: snapshot.weekNumber, winner: weekWinner, nights: next.completedNights },
+        ];
 
         const seasonComplete = isContainerDecided(next.seasonScore, snapshot.weeksPerSeason);
         if (!seasonComplete) {
@@ -629,6 +648,14 @@ export class ChannelDurableObject implements DurableObject {
     // shouldn't grow with how many marks happened to land.
     const pauseScale = next.phase === 'round_resolved' ? (outcome.pauseScale ?? 1) : 1;
     Object.assign(next, this.timestampsFor(snapshot.channelId, next.phase, pauseScale));
+
+    if (outcome.nightWinner) {
+      // The Night as it ended, for anyone who leafs back to it. Before
+      // the commit, not after: the broadcast is what tells a client there
+      // is a new finished Night to fetch, so it must already be there.
+      await this.state.storage.put(nightKey(snapshot.nightNumber), next);
+    }
+
     await this.commit(next);
 
     if (next.phase === 'season_won') {
