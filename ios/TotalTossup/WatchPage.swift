@@ -7,7 +7,7 @@ import SwiftUI
  A trial, behind the launch setting `-ttl.layout page` (see ContentView).
  It follows the order of a paper Sheet. The Night's name and the Night's
  score are part of each Sheet's own art; the only thing the page adds is
- the Week, as a row of pips at its foot. The Season lives a level up, on
+ the Week's score, at its foot. The Season lives a level up, on
  a screen of its own that is not built yet.
 
  The slivers either side are the neighbouring pages -- the Night before,
@@ -24,7 +24,7 @@ struct WatchPage: View {
     private static let sliver: CGFloat = 5
     private static let gap: CGFloat = 7
     private static let inset: CGFloat = 8
-    private static let pipsHeight: CGFloat = 28
+    private static let pipsHeight: CGFloat = 32
     private static let coinsHeight: CGFloat = 104
     /// How far the page's own edge sits in from the screen's.
     private static var margin: CGFloat { sliver + gap }
@@ -73,7 +73,7 @@ struct WatchPage: View {
                     .scaleEffect(scale, anchor: .top)
                     .frame(width: sheetWidth, height: sheetHeight > 0 ? sheetHeight * scale : nil, alignment: .top)
                 Spacer(minLength: 0)
-                WeekPips(snapshot: snapshot)
+                WeekScore(snapshot: snapshot)
                     .frame(height: Self.pipsHeight, alignment: .bottom)
             }
             .padding(Self.inset)
@@ -151,30 +151,73 @@ private struct SheetHeightKey: PreferenceKey {
     }
 }
 
-/// The Week so far: a pip a Night, in the winner's colour once it is won,
-/// with the Night being played outlined heavily.
-private struct WeekPips: View {
+/**
+ The Week's score, set out the way it is printed on a paper Sheet: the
+ two sides named at either end, and between them a pip for each Night a
+ side needs, filled from the outside in.
+
+ Whoever's pips reach the middle first has the Week, so who is ahead and
+ whether this Night could settle it both read at a glance.
+
+ Nights won earlier are inked black and the latest one is in its
+ winner's colour, the way a new mark goes on in coloured pen over the
+ printed score. It keeps the colour until the next Night is won: a
+ Night's result is only up for a moment, too short to carry it alone.
+ */
+private struct WeekScore: View {
     let snapshot: ChannelSnapshot
 
+    private static let pip: CGFloat = 13
+
+    /// A Week goes to the first side with more than half its Nights.
+    private var toWin: Int { snapshot.nightsPerWeek / 2 + 1 }
+
+    /// Who won the latest finished Night of this Week, if any has been.
+    private var fresh: Side? { snapshot.completedNights.last }
+
     var body: some View {
-        HStack(spacing: 5) {
+        VStack(spacing: 3) {
             Text("WEEK \(snapshot.weekNumber)")
-                .font(.system(size: 11, design: .rounded).weight(.black))
-                .foregroundStyle(Palette.fg.opacity(0.7))
-                .fixedSize()
-                .padding(.trailing, 3)
-            ForEach(0..<snapshot.nightsPerWeek, id: \.self) { index in
-                let winner = index < snapshot.completedNights.count ? snapshot.completedNights[index] : nil
-                let playing = index == snapshot.nightNumber - 1 && winner == nil
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(winner.map(Palette.side) ?? Palette.bg)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 2)
-                            .stroke(Palette.fg.opacity(playing || winner != nil ? 1 : 0.45), lineWidth: playing ? 2.5 : 1.5)
-                    )
-                    .frame(height: 13)
+                .font(.system(size: 9, design: .rounded).weight(.black))
+                .foregroundStyle(Palette.fg.opacity(0.55))
+            HStack(spacing: 8) {
+                name("HUMANS")
+                pips(.humans)
+                Text(":")
+                    .font(.system(size: 13, design: .rounded).weight(.black))
+                    .padding(.bottom, 2)
+                pips(.demons)
+                name("DEMONS")
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Week \(snapshot.weekNumber). Humans \(snapshot.weekScore.humans), Demons \(snapshot.weekScore.demons), first to \(toWin)."
+        )
+    }
+
+    private func name(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11, design: .rounded).weight(.black))
+            .fixedSize()
+    }
+
+    private func pips(_ side: Side) -> some View {
+        let won = min(snapshot.weekScore[side], toWin)
+        return HStack(spacing: 5) {
+            ForEach(0..<toWin, id: \.self) { slot in
+                // Counted from the outside: Humans from the left edge,
+                // Demons from the right.
+                let rank = side == .humans ? slot : toWin - 1 - slot
+                let filled = rank < won
+                let isFresh = filled && rank == won - 1 && fresh == side
+                Circle()
+                    .fill(filled ? (isFresh ? Palette.side(side) : Palette.fg) : Palette.bg)
+                    .overlay(Circle().stroke(Palette.fg, lineWidth: 1.5))
+                    .frame(width: Self.pip, height: Self.pip)
+            }
+        }
+        .animation(.easeOut(duration: 0.3), value: snapshot.completedNights.count)
     }
 }
 
