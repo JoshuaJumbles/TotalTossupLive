@@ -44,7 +44,19 @@ struct Scheme: Identifiable, Equatable {
         isDark: true
     )
 
-    static let all = [classic, midnight]
+    /// The sky at first light, top to bottom: plum ink, purple Humans,
+    /// a pink-peach card, orange Demons, on pale morning yellow.
+    static let sunrise = Scheme(
+        name: "Sunrise",
+        bg: Color(hex: 0xfff2d9),
+        fg: Color(hex: 0x2e1440),
+        humans: Color(hex: 0x9a5cf2),
+        demons: Color(hex: 0xf46a12),
+        card: Color(hex: 0xffcdb8),
+        isDark: false
+    )
+
+    static let all = [classic, midnight, sunrise]
 }
 
 private extension Color {
