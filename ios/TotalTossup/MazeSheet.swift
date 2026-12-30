@@ -85,7 +85,7 @@ struct MazeSheet: View {
                     caption: bonusSlot.map { ($0, "Bonus") }
                 )
                 // Room for the caption, kept whether or not there is one.
-                .padding(.bottom, 14)
+                .undockedPadding(.bottom, 14)
             }
         }
     }

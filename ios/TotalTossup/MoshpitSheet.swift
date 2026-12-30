@@ -102,7 +102,7 @@ struct MoshpitSheet: View {
 
             SheetCoins {
                 CoinRow(flips: night.currentRound.flips, slots: 4)
-                    .padding(.bottom, 14)
+                    .undockedPadding(.bottom, 14)
             }
         }
     }

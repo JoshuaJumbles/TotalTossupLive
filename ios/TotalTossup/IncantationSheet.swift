@@ -67,7 +67,7 @@ struct IncantationSheet: View {
 
             SheetCoins {
                 PairedCoinRow(flips: night.currentRound.flips, round: round)
-                    .padding(.bottom, 14)
+                    .undockedPadding(.bottom, 14)
             }
         }
     }
@@ -126,7 +126,37 @@ private struct PairedCoinRow: View {
     let flips: [Flip]
     let round: IncantationRound
 
+    @Environment(\.coinsDocked) private var docked
+    @Environment(\.flipClock) private var clock
+
     var body: some View {
+        if docked { tossed } else { plain }
+    }
+
+    /// The pairs with the hand tossing them, for a layout that gives the
+    /// coins a panel of their own. The sign sits between a pair's two
+    /// standing coins, level with their middles.
+    private var tossed: some View {
+        HStack(spacing: 16) {
+            ForEach(0..<IncantationRound.pairSlots, id: \.self) { pair in
+                let winner = pair < round.pairs.count ? round.pairs[pair] : nil
+                HStack(spacing: 0) {
+                    TossSlot(flips: flips, index: pair * 2, clock: clock)
+                    TossSlot(flips: flips, index: pair * 2 + 1, clock: clock)
+                }
+                .overlay(alignment: .top) {
+                    PairSign(isEqual: winner != .demons)
+                        .stroke(winner.map(Palette.side) ?? .clear, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                        .frame(width: 16, height: 16)
+                        .offset(y: TossSlot.size.height * 0.538 - 8)
+                        .accessibilityLabel(winner == .humans ? "equal" : winner == .demons ? "not equal" : "")
+                }
+                .opacity(round.winner != nil && winner == nil ? 0.25 : 1)
+            }
+        }
+    }
+
+    private var plain: some View {
         HStack(spacing: 18) {
             ForEach(0..<IncantationRound.pairSlots, id: \.self) { pair in
                 let winner = pair < round.pairs.count ? round.pairs[pair] : nil

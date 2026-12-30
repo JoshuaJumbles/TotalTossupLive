@@ -25,7 +25,7 @@ struct WatchPage: View {
     private static let gap: CGFloat = 7
     private static let inset: CGFloat = 8
     private static let pipsHeight: CGFloat = 32
-    private static let coinsHeight: CGFloat = 104
+    private static let coinsHeight: CGFloat = 136
     /// How far the page's own edge sits in from the screen's.
     private static var margin: CGFloat { sliver + gap }
 
@@ -39,15 +39,17 @@ struct WatchPage: View {
             // left for them.
             .overlayPreferenceValue(DockedCoinsKey.self, alignment: .bottom) { coins in
                 if let coins {
-                    FitWidth(maxScale: 1.25) { coins.view }
-                        .frame(height: Self.coinsHeight)
-                        .padding(.horizontal, Self.margin + 12)
+                    Fit { coins.view }
+                        // Clear of the phase line along the panel's top.
+                        .frame(height: Self.coinsHeight - 6)
+                        .padding(.horizontal, Self.margin + 8)
                 }
             }
             HopeStrip()
                 .padding(.horizontal, Self.margin)
         }
         .environment(\.coinsDocked, true)
+        .environment(\.flipClock, snapshot.flipClock)
     }
 
     // MARK: - The page
@@ -98,8 +100,8 @@ struct WatchPage: View {
 
     // MARK: - The coins
 
-    /// The room the round's coins are drawn in, with the phase running
-    /// along its top edge. The coin-flipping hand will live here.
+    /// The room the round's coins are tossed in (see CoinToss), with the
+    /// phase running along its top edge.
     private var coinPanel: some View {
         VStack(spacing: 0) {
             PhaseLine(snapshot: snapshot)
@@ -110,36 +112,38 @@ struct WatchPage: View {
     }
 }
 
-/// Draws its content as large as `maxScale` allows, or smaller if that
-/// is what it takes to fit the width: Incantation's six coins in pairs
-/// are wider than the panel at the size four coins sit well at.
-private struct FitWidth<Content: View>: View {
-    let maxScale: CGFloat
+/// Draws its content at the largest size that fits, keeping its shape.
+/// The coins are laid out at the size they were drawn at, and this is
+/// what makes a row of four and a row of six both fill the panel.
+private struct Fit<Content: View>: View {
     @ViewBuilder let content: () -> Content
-    @State private var natural: CGFloat = 0
+    @State private var natural = CGSize.zero
 
     var body: some View {
         GeometryReader { geo in
-            let scale = natural > 0 ? min(maxScale, geo.size.width / natural) : 1
+            let scale = natural.width > 0 && natural.height > 0
+                ? min(geo.size.width / natural.width, geo.size.height / natural.height)
+                : 1
             content()
                 .fixedSize()
                 .background {
                     GeometryReader { inner in
-                        Color.clear.preference(key: NaturalWidthKey.self, value: inner.size.width)
+                        Color.clear.preference(key: NaturalSizeKey.self, value: inner.size)
                     }
                 }
                 .scaleEffect(scale)
                 .frame(width: geo.size.width, height: geo.size.height)
         }
-        .onPreferenceChange(NaturalWidthKey.self) { natural = $0 }
+        .onPreferenceChange(NaturalSizeKey.self) { natural = $0 }
     }
 }
 
-private struct NaturalWidthKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
+private struct NaturalSizeKey: PreferenceKey {
+    static let defaultValue = CGSize.zero
 
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        let next = nextValue()
+        value = CGSize(width: max(value.width, next.width), height: max(value.height, next.height))
     }
 }
 

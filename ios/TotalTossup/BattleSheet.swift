@@ -144,7 +144,18 @@ struct CoinRow: View {
     /// A slot to name below its coin -- Maze's bonus flip.
     var caption: (slot: Int, text: String)?
 
+    @Environment(\.coinsDocked) private var docked
+
     var body: some View {
+        if docked {
+            // In a panel of their own there is room for the hand.
+            TossRow(flips: flips, slots: slots, caption: caption)
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
         HStack(spacing: 10) {
             ForEach(0..<slots, id: \.self) { i in
                 CoinSlot(face: i < flips.count ? flips[i].face : nil)
